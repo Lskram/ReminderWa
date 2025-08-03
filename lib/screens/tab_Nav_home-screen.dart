@@ -1,11 +1,11 @@
 // lib/screens/home-screen.dart
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
-import 'package:noti/screens/home.dart';
+import 'package:noti/screens/time_screen.dart';
 import '../controller/navigation_controller.dart';
-import 'tips-screen.dart';
-import 'exercises-screen.dart';
-import 'user-screen.dart';
+import 'tips_screen.dart';
+import 'exercises_screen.dart';
+import 'user_screen.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -19,7 +19,7 @@ class _HomeScreenState extends State<HomeScreen> {
 
   // รายการ screens ที่จะแสดง
   final List<Widget> screens = [
-    const HomeContent(), // เนื้อหาของหน้า Home
+    const TimeScreen(), // เนื้อหาของหน้า Home
     const TipsScreen(),
     const ExercisesScreen(),
     const Userscreen(),
@@ -31,7 +31,7 @@ class _HomeScreenState extends State<HomeScreen> {
         Icon(Icons.home, color: Colors.white),
         SizedBox(width: 8),
         Text(
-          'Home',
+          'Time',
           style: TextStyle(
             fontSize: 20,
             fontWeight: FontWeight.w600,
@@ -122,7 +122,7 @@ class _HomeScreenState extends State<HomeScreen> {
               BottomNavigationBarItem(
                 icon: Icon(Icons.home_outlined),
                 activeIcon: Icon(Icons.home),
-                label: 'Home',
+                label: 'Time Syn',
               ),
               BottomNavigationBarItem(
                 icon: Icon(Icons.lightbulb_outline),
