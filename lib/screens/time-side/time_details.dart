@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
-import 'package:noti/screens/local_notifications.dart';
+import 'package:noti/screens/time-side/time_notifications.dart';
 
 class TimeDetailsScreen extends StatelessWidget {
   final String timerType;

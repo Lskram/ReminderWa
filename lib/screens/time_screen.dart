@@ -1,7 +1,7 @@
 // screens/time_screen.dart
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
-import 'time_details.dart';
+import 'time-side/time_details.dart';
 
 class TimeScreen extends StatelessWidget {
   const TimeScreen({super.key});
