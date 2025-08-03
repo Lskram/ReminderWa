@@ -1,7 +1,6 @@
-// screens/time_details.dart
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
-import '../controller/timer_detail_controller.dart';
+import 'package:noti/screens/local_notifications.dart';
 
 class TimeDetailsScreen extends StatelessWidget {
   final String timerType;
@@ -15,12 +14,10 @@ class TimeDetailsScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final TimerDetailController controller = Get.put(TimerDetailController(timerType));
-
     return Scaffold(
-      backgroundColor: color.withOpacity(0.05),
+      backgroundColor: Colors.grey.shade50,
       appBar: AppBar(
-        backgroundColor: Colors.transparent,
+        backgroundColor: Colors.white,
         elevation: 0,
         leading: IconButton(
           icon: Icon(Icons.arrow_back, color: Colors.black87),
@@ -36,364 +33,219 @@ class TimeDetailsScreen extends StatelessWidget {
         ),
       ),
       body: SafeArea(
-        child: Padding(
-          padding: EdgeInsets.all(20),
+        child: Center(
           child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              // Timer display
-              Expanded(
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    // Timer circle
-                    Obx(() => Container(
-                      width: 280,
-                      height: 280,
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        color: Colors.white,
-                        boxShadow: [
-                          BoxShadow(
-                            color: color.withOpacity(0.3),
-                            blurRadius: 20,
-                            offset: Offset(0, 10),
-                          ),
-                        ],
-                      ),
-                      child: Stack(
-                        alignment: Alignment.center,
-                        children: [
-                          // Progress indicator
-                          SizedBox(
-                            width: 240,
-                            height: 240,
-                            child: CircularProgressIndicator(
-                              value: controller.progress.value,
-                              strokeWidth: 8,
-                              backgroundColor: color.withOpacity(0.2),
-                              valueColor: AlwaysStoppedAnimation<Color>(color),
+              // Empty space with icon
+              Container(
+                width: 120,
+                height: 120,
+                decoration: BoxDecoration(
+                  color: color.withOpacity(0.1),
+                  shape: BoxShape.circle,
+                ),
+                child: Icon(
+                  Icons.timer_outlined,
+                  size: 60,
+                  color: color,
+                ),
+              ),
+
+              SizedBox(height: 40),
+
+              // Title
+              Text(
+                'หน้ารายละเอียด',
+                style: TextStyle(
+                  fontSize: 24,
+                  fontWeight: FontWeight.w600,
+                  color: Colors.black87,
+                ),
+              ),
+
+              SizedBox(height: 12),
+
+              // Subtitle
+              Text(
+                'สำหรับ $timerType',
+                style: TextStyle(
+                  fontSize: 16,
+                  color: Colors.grey.shade600,
+                ),
+              ),
+
+              SizedBox(height: 60),
+
+              // Big text notification button
+              Container(
+                width: 280,
+                height: 60,
+                child: ElevatedButton.icon(
+                  onPressed: () async {
+                    // แสดง big text notification
+                    await LocalNotifications.showBigTextNotification(
+                      id: DateTime.now().millisecondsSinceEpoch ~/ 1000, // ใช้ timestamp เป็น ID
+                      title: '📝 ข้อความจาก $timerType',
+                      body: 'แตะเพื่อดูข้อความเต็ม...',
+                      bigText: '🎉 สวัสดีจาก $timerType!\n\n'
+                          '✨ นี่คือการแจ้งเตือนแบบข้อความยาวที่คุณชอบ\n\n'
+                          '📋 รายละเอียด:\n'
+                          '• เวลาที่กด: ${DateTime.now().hour.toString().padLeft(2, '0')}:'
+                          '${DateTime.now().minute.toString().padLeft(2, '0')}:'
+                          '${DateTime.now().second.toString().padLeft(2, '0')}\n'
+                          '• ประเภท: $timerType\n'
+                          '• สถานะ: ทำงานปกติ ✅\n\n'
+                          '💡 เคล็ดลับ: คุณสามารถขยายการแจ้งเตือนนี้เพื่อดูข้อความทั้งหมด\n\n'
+                          '🚀 ขอบคุณที่ใช้แอปของเรา!\n\n'
+                          '⏰ Timestamp: ${DateTime.now().toString()}',
+                      payload: 'big_text_from_$timerType',
+                    );
+
+                    // แสดง dialog เป็น feedback
+                    Get.dialog(
+                      AlertDialog(
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(20),
+                        ),
+                        title: Row(
+                          children: [
+                            Container(
+                              padding: EdgeInsets.all(8),
+                              decoration: BoxDecoration(
+                                color: color.withOpacity(0.1),
+                                shape: BoxShape.circle,
+                              ),
+                              child: Icon(Icons.subject, color: color, size: 24),
                             ),
-                          ),
-                          // Time display
-                          Column(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Text(
-                                controller.formattedTime,
+                            SizedBox(width: 12),
+                            Expanded(
+                              child: Text(
+                                'ส่งการแจ้งเตือนแล้ว! 📝',
                                 style: TextStyle(
-                                  fontSize: 48,
-                                  fontWeight: FontWeight.bold,
+                                  fontSize: 18,
+                                  fontWeight: FontWeight.w600,
                                   color: Colors.black87,
                                 ),
                               ),
+                            ),
+                          ],
+                        ),
+                        content: Container(
+                          padding: EdgeInsets.symmetric(vertical: 8),
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
                               Text(
-                                controller.isRunning.value ? 'กำลังทำงาน' : 'หยุดชั่วคราว',
+                                'การแจ้งเตือนข้อความยาวถูกส่งแล้ว!',
                                 style: TextStyle(
                                   fontSize: 16,
+                                  fontWeight: FontWeight.w500,
+                                  color: Colors.black87,
+                                ),
+                              ),
+                              SizedBox(height: 8),
+                              Text(
+                                'สำหรับ: $timerType',
+                                style: TextStyle(
+                                  fontSize: 14,
                                   color: Colors.grey.shade600,
+                                ),
+                              ),
+                              SizedBox(height: 12),
+                              Container(
+                                padding: EdgeInsets.all(12),
+                                decoration: BoxDecoration(
+                                  color: color.withOpacity(0.05),
+                                  borderRadius: BorderRadius.circular(12),
+                                  border: Border.all(
+                                    color: color.withOpacity(0.2),
+                                    width: 1,
+                                  ),
+                                ),
+                                child: Row(
+                                  children: [
+                                    Icon(
+                                      Icons.info_outline,
+                                      color: color,
+                                      size: 20,
+                                    ),
+                                    SizedBox(width: 8),
+                                    Expanded(
+                                      child: Text(
+                                        'ตรวจสอบ notification panel เพื่อดูข้อความเต็ม',
+                                        style: TextStyle(
+                                          fontSize: 13,
+                                          color: Colors.grey.shade700,
+                                        ),
+                                      ),
+                                    ),
+                                  ],
                                 ),
                               ),
                             ],
                           ),
+                        ),
+                        actions: [
+                          TextButton(
+                            onPressed: () => Get.back(),
+                            style: TextButton.styleFrom(
+                              padding: EdgeInsets.symmetric(horizontal: 24, vertical: 12),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(8),
+                              ),
+                            ),
+                            child: Text(
+                              'เข้าใจแล้ว',
+                              style: TextStyle(
+                                color: color,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ),
                         ],
-                      ),
-                    )),
-
-                    SizedBox(height: 40),
-
-                    // Status text
-                    Obx(() => Text(
-                      controller.statusText.value,
-                      style: TextStyle(
-                        fontSize: 18,
-                        fontWeight: FontWeight.w500,
-                        color: color,
-                      ),
-                      textAlign: TextAlign.center,
-                    )),
-                  ],
-                ),
-              ),
-
-              // Time preset buttons (for some timer types)
-              if (timerType != 'Custom Timer') ...[
-                Text(
-                  'เลือกเวลาที่ตั้งไว้',
-                  style: TextStyle(
-                    fontSize: 16,
-                    fontWeight: FontWeight.w600,
-                    color: Colors.black87,
-                  ),
-                ),
-                SizedBox(height: 16),
-                Obx(() => Wrap(
-                  spacing: 12,
-                  runSpacing: 8,
-                  children: controller.presetTimes.map((time) {
-                    bool isSelected = controller.selectedMinutes.value == time;
-                    return GestureDetector(
-                      onTap: () => controller.setTime(time),
-                      child: Container(
-                        padding: EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-                        decoration: BoxDecoration(
-                          color: isSelected ? color : Colors.white,
-                          borderRadius: BorderRadius.circular(20),
-                          border: Border.all(
-                            color: isSelected ? color : color.withOpacity(0.3),
-                            width: 2,
-                          ),
-                        ),
-                        child: Text(
-                          '${time} วิ',
-                          style: TextStyle(
-                            color: isSelected ? Colors.white : color,
-                            fontWeight: FontWeight.w500,
-                          ),
-                        ),
                       ),
                     );
-                  }).toList(),
-                )),
-                SizedBox(height: 24),
-              ],
-
-              // Custom time picker (for Custom Timer)
-              if (timerType == 'Custom Timer') ...[
-                Container(
-                  padding: EdgeInsets.all(20),
-                  decoration: BoxDecoration(
-                    color: Colors.white,
-                    borderRadius: BorderRadius.circular(16),
-                    boxShadow: [
-                      BoxShadow(
-                        color: Colors.black.withOpacity(0.1),
-                        blurRadius: 10,
-                        offset: Offset(0, 2),
-                      ),
-                    ],
+                  },
+                  icon: Icon(Icons.subject, size: 24),
+                  label: Text(
+                    'ส่งข้อความยาว 📝',
+                    style: TextStyle(
+                      fontSize: 16,
+                      fontWeight: FontWeight.w600,
+                    ),
                   ),
-                  child: Column(
-                    children: [
-                      Text(
-                        'ตั้งเวลาเอง',
-                        style: TextStyle(
-                          fontSize: 16,
-                          fontWeight: FontWeight.w600,
-                          color: Colors.black87,
-                        ),
-                      ),
-                      SizedBox(height: 16),
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                        children: [
-                          // Minutes
-                          Column(
-                            children: [
-                              Text('นาที', style: TextStyle(color: Colors.grey.shade600)),
-                              SizedBox(height: 8),
-                              Obx(() => Container(
-                                width: 80,
-                                child: TextFormField(
-                                  controller: controller.minutesController,
-                                  textAlign: TextAlign.center,
-                                  keyboardType: TextInputType.number,
-                                  style: TextStyle(fontSize: 18, fontWeight: FontWeight.w600),
-                                  decoration: InputDecoration(
-                                    border: OutlineInputBorder(
-                                      borderRadius: BorderRadius.circular(12),
-                                      borderSide: BorderSide(color: color),
-                                    ),
-                                    focusedBorder: OutlineInputBorder(
-                                      borderRadius: BorderRadius.circular(12),
-                                      borderSide: BorderSide(color: color, width: 2),
-                                    ),
-                                  ),
-                                ),
-                              )),
-                            ],
-                          ),
-                          // Seconds
-                          Column(
-                            children: [
-                              Text('วินาที', style: TextStyle(color: Colors.grey.shade600)),
-                              SizedBox(height: 8),
-                              Obx(() => Container(
-                                width: 80,
-                                child: TextFormField(
-                                  controller: controller.secondsController,
-                                  textAlign: TextAlign.center,
-                                  keyboardType: TextInputType.number,
-                                  style: TextStyle(fontSize: 18, fontWeight: FontWeight.w600),
-                                  decoration: InputDecoration(
-                                    border: OutlineInputBorder(
-                                      borderRadius: BorderRadius.circular(12),
-                                      borderSide: BorderSide(color: color),
-                                    ),
-                                    focusedBorder: OutlineInputBorder(
-                                      borderRadius: BorderRadius.circular(12),
-                                      borderSide: BorderSide(color: color, width: 2),
-                                    ),
-                                  ),
-                                ),
-                              )),
-                            ],
-                          ),
-                        ],
-                      ),
-                    ],
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: color,
+                    foregroundColor: Colors.white,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(30),
+                    ),
+                    elevation: 6,
+                    shadowColor: color.withOpacity(0.3),
                   ),
                 ),
-                SizedBox(height: 24),
-              ],
+              ),
 
-              // Control buttons
-              Obx(() => Row(
-                mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                children: [
-                  // Reset button
-                  Container(
-                    width: 60,
-                    height: 60,
-                    child: FloatingActionButton(
-                      onPressed: controller.resetTimer,
-                      backgroundColor: Colors.white,
-                      elevation: 4,
-                      child: Icon(Icons.refresh, color: color, size: 28),
-                    ),
+              SizedBox(height: 40),
+
+              // Additional info
+              Container(
+                padding: EdgeInsets.symmetric(horizontal: 32),
+                child: Text(
+                  'กดปุ่มเพื่อส่งการแจ้งเตือนข้อความยาว 📝\n'
+                  'ลองขยายการแจ้งเตือนดูนะ!',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    fontSize: 14,
+                    color: Colors.grey.shade500,
+                    fontStyle: FontStyle.italic,
                   ),
-
-                  // Play/Pause button
-                  Container(
-                    width: 80,
-                    height: 80,
-                    child: FloatingActionButton(
-                      onPressed: controller.isRunning.value 
-                          ? controller.pauseTimer 
-                          : controller.startTimer,
-                      backgroundColor: color,
-                      elevation: 6,
-                      child: Icon(
-                        controller.isRunning.value ? Icons.pause : Icons.play_arrow,
-                        color: Colors.white,
-                        size: 36,
-                      ),
-                    ),
-                  ),
-
-                  // Stop button
-                  Container(
-                    width: 60,
-                    height: 60,
-                    child: FloatingActionButton(
-                      onPressed: controller.stopTimer,
-                      backgroundColor: Colors.white,
-                      elevation: 4,
-                      child: Icon(Icons.stop, color: color, size: 28),
-                    ),
-                  ),
-                ],
-              )),
-
-              SizedBox(height: 20),
-
-              // Completion observer
-              Obx(() {
-                if (controller.isCompleted.value) {
-                  WidgetsBinding.instance.addPostFrameCallback((_) {
-                    _showCompletionDialog(context);
-                  });
-                }
-                return SizedBox();
-              }),
+                ),
+              ),
             ],
           ),
-        ),
-      ),
-    );
-  }
-
-  void _showCompletionDialog(BuildContext context) {
-    showDialog(
-      context: context,
-      barrierDismissible: false,
-      builder: (context) => AlertDialog(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Container(
-              width: 100,
-              height: 100,
-              decoration: BoxDecoration(
-                color: color.withOpacity(0.1),
-                shape: BoxShape.circle,
-              ),
-              child: Icon(
-                Icons.timer_off,
-                size: 60,
-                color: color,
-              ),
-            ),
-            SizedBox(height: 20),
-            Text(
-              'เวลาหมดแล้ว! ⏰',
-              style: TextStyle(
-                fontSize: 22,
-                fontWeight: FontWeight.w700,
-                color: Colors.black87,
-              ),
-            ),
-            SizedBox(height: 12),
-            Text(
-              'คุณได้ทำ $timerType เสร็จสิ้นแล้ว',
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                fontSize: 16,
-                color: Colors.grey.shade600,
-              ),
-            ),
-            SizedBox(height: 30),
-            Row(
-              children: [
-                Expanded(
-                  child: ElevatedButton(
-                    onPressed: () {
-                      Get.back(); // Close dialog
-                      final controller = Get.find<TimerDetailController>();
-                      controller.resetTimer();
-                    },
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: Colors.grey.shade200,
-                      foregroundColor: Colors.black87,
-                      padding: EdgeInsets.symmetric(vertical: 12),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                    ),
-                    child: Text('ทำอีกครั้ง'),
-                  ),
-                ),
-                SizedBox(width: 12),
-                Expanded(
-                  child: ElevatedButton(
-                    onPressed: () {
-                      Get.back(); // Close dialog
-                      Get.back(); // Go back to timer list
-                    },
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: color,
-                      foregroundColor: Colors.white,
-                      padding: EdgeInsets.symmetric(vertical: 12),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                    ),
-                    child: Text('เสร็จสิ้น'),
-                  ),
-                ),
-              ],
-            ),
-          ],
         ),
       ),
     );
