@@ -1,4 +1,4 @@
-// lib/screens/clock_screen.dart (Updated with Background Support)
+// lib/screens/clock_screen.dart (Auto Background - ไม่มีปุ่มควบคุม)
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'dart:async';
@@ -6,7 +6,7 @@ import 'package:noti/screens/time-side/time_notifications.dart';
 import 'package:noti/screens/todolist_screen.dart' as todo;
 import 'package:noti/model/presets_ex_models.dart';
 import 'package:noti/controller/time_controllers.dart';
-import 'package:noti/services/background_service.dart'; // เพิ่มบรรทัดนี้
+import 'package:noti/services/background_service.dart';
 
 class ClockScreen extends StatefulWidget {
   const ClockScreen({super.key});
@@ -117,133 +117,21 @@ class _ClockScreenState extends State<ClockScreen> {
             // Test Button with enhanced functionality
             Container(
               margin: EdgeInsets.all(16),
-              child: Column(
-                children: [
-                  // Main Test Button
-                  SizedBox(
-                    width: double.infinity,
-                    child: ElevatedButton.icon(
-                      onPressed: () => _testNotificationWithNavigation(),
-                      icon: Icon(Icons.bug_report),
-                      label: Text('Test การแจ้งเตือนตาม Logic'),
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: Colors.orange,
-                        foregroundColor: Colors.white,
-                        padding: EdgeInsets.symmetric(horizontal: 24, vertical: 16),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                      ),
+              child: SizedBox(
+                width: double.infinity,
+                child: ElevatedButton.icon(
+                  onPressed: () => _testNotificationWithNavigation(),
+                  icon: Icon(Icons.bug_report),
+                  label: Text('Test การแจ้งเตือนตาม Logic'),
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: Colors.orange,
+                    foregroundColor: Colors.white,
+                    padding: EdgeInsets.symmetric(horizontal: 24, vertical: 16),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
                     ),
                   ),
-                  
-                  SizedBox(height: 8),
-                  
-                  // Settings Info Button
-                  SizedBox(
-                    width: double.infinity,
-                    child: OutlinedButton.icon(
-                      onPressed: () => _showCurrentSettings(),
-                      icon: Icon(Icons.info_outline, size: 18),
-                      label: Text(
-                        'ดูการตั้งค่าปัจจุบัน',
-                        style: TextStyle(fontSize: 14),
-                      ),
-                      style: OutlinedButton.styleFrom(
-                        foregroundColor: Colors.white70,
-                        side: BorderSide(color: Colors.white30),
-                        padding: EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(8),
-                        ),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-
-            // Background Control Section - เพิ่มส่วนนี้
-            Container(
-              margin: EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-              padding: EdgeInsets.all(16),
-              decoration: BoxDecoration(
-                color: Colors.purple.withOpacity(0.1),
-                borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: Colors.purple.withOpacity(0.3)),
-              ),
-              child: Column(
-                children: [
-                  Row(
-                    children: [
-                      Icon(Icons.settings_backup_restore, color: Colors.purple, size: 20),
-                      SizedBox(width: 8),
-                      Text(
-                        'การแจ้งเตือนเบื้องหลัง',
-                        style: TextStyle(
-                          fontSize: 16,
-                          fontWeight: FontWeight.w600,
-                          color: Colors.purple,
-                        ),
-                      ),
-                    ],
-                  ),
-                  SizedBox(height: 12),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: ElevatedButton.icon(
-                          onPressed: () async {
-                            await BackgroundService.scheduleBackgroundReminders();
-                            Get.snackbar(
-                              '🔋 เปิดใช้งานแล้ว',
-                              'แจ้งเตือนจะทำงานแม้แอปปิด',
-                              backgroundColor: Colors.purple.withOpacity(0.2),
-                              colorText: Colors.white,
-                              icon: Icon(Icons.notifications_active, color: Colors.purple),
-                            );
-                          },
-                          icon: Icon(Icons.power_settings_new, size: 18),
-                          label: Text('เปิดแจ้งเตือนเบื้องหลัง'),
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: Colors.purple,
-                            foregroundColor: Colors.white,
-                            padding: EdgeInsets.symmetric(vertical: 12),
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(8),
-                            ),
-                          ),
-                        ),
-                      ),
-                      SizedBox(width: 8),
-                      Expanded(
-                        child: OutlinedButton.icon(
-                          onPressed: () => _deactivateAllReminders(),
-                          icon: Icon(Icons.power_off, size: 18),
-                          label: Text('ปิดทั้งหมด'),
-                          style: OutlinedButton.styleFrom(
-                            foregroundColor: Colors.red,
-                            side: BorderSide(color: Colors.red.withOpacity(0.5)),
-                            padding: EdgeInsets.symmetric(vertical: 12),
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(8),
-                            ),
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                  SizedBox(height: 8),
-                  Text(
-                    '💡 การแจ้งเตือนเบื้องหลังจะทำงานแม้แอปปิด\nแต่อาจถูกจำกัดโดยระบบประหยัดแบตเตอรี่',
-                    textAlign: TextAlign.center,
-                    style: TextStyle(
-                      fontSize: 11,
-                      color: Colors.purple.shade600,
-                      fontStyle: FontStyle.italic,
-                    ),
-                  ),
-                ],
+                ),
               ),
             ),
 
@@ -307,7 +195,7 @@ class _ClockScreenState extends State<ClockScreen> {
             Padding(
               padding: EdgeInsets.all(16),
               child: Text(
-                '+ เพิ่มแจ้งเตือน • 📋 TodoList • 🧪 Test Logic • 🔋 Background • ℹ️ ดูการตั้งค่า',
+                '+ เพิ่มแจ้งเตือน • 📋 TodoList • 🧪 Test • 🔋 Auto Background',
                 textAlign: TextAlign.center,
                 style: TextStyle(
                   color: Colors.grey.shade500,
@@ -318,20 +206,6 @@ class _ClockScreenState extends State<ClockScreen> {
           ],
         ),
       ),
-    );
-  }
-
-  // เพิ่ม method สำหรับปิดการแจ้งเตือน background
-  Future<void> _deactivateAllReminders() async {
-    await LocalNotifications.cancelAllNotifications();
-    await BackgroundService.cancelBackgroundReminders();
-    
-    Get.snackbar(
-      '❌ ปิดการแจ้งเตือนแล้ว',
-      'ยกเลิกการแจ้งเตือนทั้งแอปเปิดและปิด',
-      backgroundColor: Colors.red.withOpacity(0.2),
-      colorText: Colors.white,
-      duration: Duration(seconds: 3),
     );
   }
 
@@ -372,7 +246,7 @@ class _ClockScreenState extends State<ClockScreen> {
                       if (value) {
                         _activateReminder(reminder);
                       } else {
-                        _deactivateAllReminders();
+                        _deactivateReminder(reminder);
                       }
                     },
                     activeColor: Colors.green,
@@ -412,31 +286,37 @@ class _ClockScreenState extends State<ClockScreen> {
             ),
           ),
           SizedBox(height: 8),
-          Wrap(
-            spacing: 4,
-            children: reminder.selectedBodyAreas.map((area) {
-              return Container(
-                padding: EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                decoration: BoxDecoration(
-                  color: Colors.blue.withOpacity(0.2),
-                  borderRadius: BorderRadius.circular(8),
+          Row(
+            children: [
+              Expanded(
+                child: Wrap(
+                  spacing: 4,
+                  children: reminder.selectedBodyAreas.map((area) {
+                    return Container(
+                      padding: EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                      decoration: BoxDecoration(
+                        color: Colors.blue.withOpacity(0.2),
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                      child: Text(
+                        '${area.icon} ${area.title}',
+                        style: TextStyle(
+                          color: Colors.blue.shade300,
+                          fontSize: 10,
+                        ),
+                      ),
+                    );
+                  }).toList(),
                 ),
-                child: Text(
-                  '${area.icon} ${area.title}',
-                  style: TextStyle(
-                    color: Colors.blue.shade300,
-                    fontSize: 10,
-                  ),
-                ),
-              );
-            }).toList(),
+              ),
+            ],
           ),
         ],
       ),
     );
   }
 
-  // อัปเดต method _activateReminder ให้รองรับ Background
+  // อัปเดต _activateReminder ให้ทำงาน Background อัตโนมัติ
   void _activateReminder(ReminderItem reminder) async {
     // สร้าง payload ที่มีข้อมูลของ body areas ที่เลือก
     String payload = 'exercise_${reminder.selectedBodyAreas.map((a) => a.id).join('_')}';
@@ -453,7 +333,7 @@ class _ClockScreenState extends State<ClockScreen> {
       silentEndHour: reminder.restEndHour,
     );
     
-    // ตั้งการแจ้งเตือนแบบ Background (เมื่อแอปปิด)
+    // ตั้งการแจ้งเตือนแบบ Background อัตโนมัติ
     await BackgroundService.scheduleBackgroundReminders();
     
     // แสดงข้อมูลการแจ้งเตือนครั้งถัดไป
@@ -478,12 +358,41 @@ class _ClockScreenState extends State<ClockScreen> {
       '⏰ เปิดใช้งานแล้ว!',
       'แจ้งเตือนถัดไป: ${actualNextHour.toString().padLeft(2, '0')}:00 น.\n'
       'สำหรับ $bodyDescription\n'
-      '🔋 ทำงานได้แม้แอปปิด\n'
       '(พัก ${reminder.restStartTimeFormatted}-${reminder.restEndTimeFormatted})',
       backgroundColor: Colors.green.withOpacity(0.2),
       colorText: Colors.white,
-      duration: Duration(seconds: 6),
+      duration: Duration(seconds: 5),
     );
+  }
+
+  // เพิ่ม method สำหรับปิดการแจ้งเตือน
+  void _deactivateReminder(ReminderItem reminder) async {
+    await LocalNotifications.cancelAllNotifications();
+    
+    // ตรวจสอบว่ายังมี reminder อื่นที่เปิดอยู่หรือไม่
+    List<ReminderItem> activeReminders = controller.reminders.where((r) => r.isActive).toList();
+    
+    if (activeReminders.isEmpty) {
+      // ถ้าไม่มี reminder ที่เปิดอยู่เลย ให้ยกเลิก Background
+      await BackgroundService.cancelBackgroundReminders();
+      Get.snackbar(
+        '❌ ปิดการแจ้งเตือนแล้ว',
+        'ยกเลิกการแจ้งเตือนทั้งแอปเปิดและปิด',
+        backgroundColor: Colors.red.withOpacity(0.2),
+        colorText: Colors.white,
+        duration: Duration(seconds: 3),
+      );
+    } else {
+      // ถ้ายังมี reminder อื่นเปิดอยู่ ให้อัปเดต Background
+      await BackgroundService.scheduleBackgroundReminders();
+      Get.snackbar(
+        '⚠️ ปิดการแจ้งเตือนนี้แล้ว',
+        'ยังมีการแจ้งเตือนอื่นที่เปิดอยู่',
+        backgroundColor: Colors.orange.withOpacity(0.2),
+        colorText: Colors.white,
+        duration: Duration(seconds: 3),
+      );
+    }
   }
 
   // Enhanced test notification with real logic validation
@@ -640,7 +549,8 @@ class _ClockScreenState extends State<ClockScreen> {
       settingsInfo += '${i + 1}. ${reminder.title}\n';
       settingsInfo += '   เวลาทำงาน: ${reminder.startTimeFormatted}-${reminder.endTimeFormatted}\n';
       settingsInfo += '   เวลาพัก: ${reminder.restStartTimeFormatted}-${reminder.restEndTimeFormatted}\n';
-      settingsInfo += '   สถานะ: $status\n\n';
+      settingsInfo += '   สถานะ: $status\n';
+      settingsInfo += '   🔋 Background: เปิดอัตโนมัติ\n\n';
     }
 
     Get.dialog(
@@ -652,6 +562,7 @@ class _ClockScreenState extends State<ClockScreen> {
             mainAxisSize: MainAxisSize.min,
             children: [
               Text('เวลาปัจจุบัน: ${now.hour.toString().padLeft(2, '0')}:${now.minute.toString().padLeft(2, '0')}:${now.second.toString().padLeft(2, '0')}\n'),
+              Text('🔋 Background Service: ทำงานอัตโนมัติ\n'),
               Text(settingsInfo),
             ],
           ),
@@ -666,7 +577,7 @@ class _ClockScreenState extends State<ClockScreen> {
     );
   }
 
-  // [ส่วนอื่นๆ ของโค้ดที่เหลือเหมือนเดิม...]
+  // [ส่วนอื่นๆ ยังคงเหมือนเดิม...]
   void _showAddReminderDialog() {
     _showReminderDialog(null, -1);
   }
@@ -861,6 +772,32 @@ class _ClockScreenState extends State<ClockScreen> {
                         fontStyle: FontStyle.italic,
                       ),
                     ),
+                    
+                    // Info about auto background
+                    SizedBox(height: 16),
+                    Container(
+                      padding: EdgeInsets.all(12),
+                      decoration: BoxDecoration(
+                        color: Colors.blue.withOpacity(0.1),
+                        borderRadius: BorderRadius.circular(8),
+                        border: Border.all(color: Colors.blue.withOpacity(0.3)),
+                      ),
+                      child: Row(
+                        children: [
+                          Icon(Icons.info_outline, color: Colors.blue, size: 16),
+                          SizedBox(width: 8),
+                          Expanded(
+                            child: Text(
+                              'การแจ้งเตือนจะทำงานอัตโนมัติทั้งตอนเปิดและปิดแอป',
+                              style: TextStyle(
+                                fontSize: 12,
+                                color: Colors.blue.shade700,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
                   ],
                 );
               },
@@ -902,7 +839,7 @@ class _ClockScreenState extends State<ClockScreen> {
                 Get.back();
                 Get.snackbar(
                   '✅ บันทึกแล้ว!',
-                  reminder == null ? 'เพิ่มการแจ้งเตือนใหม่' : 'แก้ไขการแจ้งเตือนแล้ว',
+                  '${reminder == null ? 'เพิ่มการแจ้งเตือนใหม่' : 'แก้ไขการแจ้งเตือนแล้ว'}',
                   backgroundColor: Colors.green.withOpacity(0.2),
                   colorText: Colors.white,
                 );
@@ -950,8 +887,21 @@ class _ClockScreenState extends State<ClockScreen> {
             child: Text('ยกเลิก'),
           ),
           ElevatedButton(
-            onPressed: () {
+            onPressed: () async {
               controller.deleteReminder(index);
+              
+              // ตรวจสอบว่ายังมี reminder ที่เปิดอยู่หรือไม่
+              List<ReminderItem> activeReminders = controller.reminders.where((r) => r.isActive).toList();
+              
+              if (activeReminders.isEmpty) {
+                // ถ้าไม่มี reminder ที่เปิดอยู่เลย ให้ยกเลิก Background
+                await LocalNotifications.cancelAllNotifications();
+                await BackgroundService.cancelBackgroundReminders();
+              } else {
+                // ถ้ายังมี reminder อื่นเปิดอยู่ ให้อัปเดต Background
+                await BackgroundService.scheduleBackgroundReminders();
+              }
+              
               Get.back();
               Get.snackbar(
                 '🗑️ ลบแล้ว', 
