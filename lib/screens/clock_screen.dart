@@ -1,4 +1,4 @@
-// lib/screens/clock_screen.dart (Updated)
+// lib/screens/clock_screen.dart (Updated with Background Support)
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'dart:async';
@@ -6,6 +6,7 @@ import 'package:noti/screens/time-side/time_notifications.dart';
 import 'package:noti/screens/todolist_screen.dart' as todo;
 import 'package:noti/model/presets_ex_models.dart';
 import 'package:noti/controller/time_controllers.dart';
+import 'package:noti/services/background_service.dart'; // เพิ่มบรรทัดนี้
 
 class ClockScreen extends StatefulWidget {
   const ClockScreen({super.key});
@@ -162,6 +163,90 @@ class _ClockScreenState extends State<ClockScreen> {
               ),
             ),
 
+            // Background Control Section - เพิ่มส่วนนี้
+            Container(
+              margin: EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+              padding: EdgeInsets.all(16),
+              decoration: BoxDecoration(
+                color: Colors.purple.withOpacity(0.1),
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: Colors.purple.withOpacity(0.3)),
+              ),
+              child: Column(
+                children: [
+                  Row(
+                    children: [
+                      Icon(Icons.settings_backup_restore, color: Colors.purple, size: 20),
+                      SizedBox(width: 8),
+                      Text(
+                        'การแจ้งเตือนเบื้องหลัง',
+                        style: TextStyle(
+                          fontSize: 16,
+                          fontWeight: FontWeight.w600,
+                          color: Colors.purple,
+                        ),
+                      ),
+                    ],
+                  ),
+                  SizedBox(height: 12),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: ElevatedButton.icon(
+                          onPressed: () async {
+                            await BackgroundService.scheduleBackgroundReminders();
+                            Get.snackbar(
+                              '🔋 เปิดใช้งานแล้ว',
+                              'แจ้งเตือนจะทำงานแม้แอปปิด',
+                              backgroundColor: Colors.purple.withOpacity(0.2),
+                              colorText: Colors.white,
+                              icon: Icon(Icons.notifications_active, color: Colors.purple),
+                            );
+                          },
+                          icon: Icon(Icons.power_settings_new, size: 18),
+                          label: Text('เปิดแจ้งเตือนเบื้องหลัง'),
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: Colors.purple,
+                            foregroundColor: Colors.white,
+                            padding: EdgeInsets.symmetric(vertical: 12),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(8),
+                            ),
+                          ),
+                        ),
+                      ),
+                      SizedBox(width: 8),
+                      Expanded(
+                        child: OutlinedButton.icon(
+                          onPressed: () => _deactivateAllReminders(),
+                          icon: Icon(Icons.power_off, size: 18),
+                          label: Text('ปิดทั้งหมด'),
+                          style: OutlinedButton.styleFrom(
+                            foregroundColor: Colors.red,
+                            side: BorderSide(color: Colors.red.withOpacity(0.5)),
+                            padding: EdgeInsets.symmetric(vertical: 12),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(8),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  SizedBox(height: 8),
+                  Text(
+                    '💡 การแจ้งเตือนเบื้องหลังจะทำงานแม้แอปปิด\nแต่อาจถูกจำกัดโดยระบบประหยัดแบตเตอรี่',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      fontSize: 11,
+                      color: Colors.purple.shade600,
+                      fontStyle: FontStyle.italic,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+
             // Reminder List
             Expanded(
               child: Container(
@@ -222,7 +307,7 @@ class _ClockScreenState extends State<ClockScreen> {
             Padding(
               padding: EdgeInsets.all(16),
               child: Text(
-                '+ เพิ่มแจ้งเตือน • 📋 TodoList • 🧪 Test Logic • ℹ️ ดูการตั้งค่า',
+                '+ เพิ่มแจ้งเตือน • 📋 TodoList • 🧪 Test Logic • 🔋 Background • ℹ️ ดูการตั้งค่า',
                 textAlign: TextAlign.center,
                 style: TextStyle(
                   color: Colors.grey.shade500,
@@ -233,6 +318,20 @@ class _ClockScreenState extends State<ClockScreen> {
           ],
         ),
       ),
+    );
+  }
+
+  // เพิ่ม method สำหรับปิดการแจ้งเตือน background
+  Future<void> _deactivateAllReminders() async {
+    await LocalNotifications.cancelAllNotifications();
+    await BackgroundService.cancelBackgroundReminders();
+    
+    Get.snackbar(
+      '❌ ปิดการแจ้งเตือนแล้ว',
+      'ยกเลิกการแจ้งเตือนทั้งแอปเปิดและปิด',
+      backgroundColor: Colors.red.withOpacity(0.2),
+      colorText: Colors.white,
+      duration: Duration(seconds: 3),
     );
   }
 
@@ -273,7 +372,7 @@ class _ClockScreenState extends State<ClockScreen> {
                       if (value) {
                         _activateReminder(reminder);
                       } else {
-                        LocalNotifications.cancelAllNotifications();
+                        _deactivateAllReminders();
                       }
                     },
                     activeColor: Colors.green,
@@ -334,6 +433,56 @@ class _ClockScreenState extends State<ClockScreen> {
           ),
         ],
       ),
+    );
+  }
+
+  // อัปเดต method _activateReminder ให้รองรับ Background
+  void _activateReminder(ReminderItem reminder) async {
+    // สร้าง payload ที่มีข้อมูลของ body areas ที่เลือก
+    String payload = 'exercise_${reminder.selectedBodyAreas.map((a) => a.id).join('_')}';
+    String bodyDescription = reminder.selectedBodyAreas.map((area) => '${area.icon} ${area.title}').join(', ');
+    
+    // ตั้งการแจ้งเตือนแบบปกติ (เมื่อแอปเปิด)
+    await LocalNotifications.scheduleRepeatingHourlyNotification(
+      title: '🏃‍♂️ ${reminder.title}',
+      body: 'ถึงเวลาออกกำลังกาย! $bodyDescription - กดเพื่อเริ่มออกกำลังกาย',
+      payload: payload,
+      startHour: reminder.startHour,
+      endHour: reminder.endHour,
+      silentStartHour: reminder.restStartHour,
+      silentEndHour: reminder.restEndHour,
+    );
+    
+    // ตั้งการแจ้งเตือนแบบ Background (เมื่อแอปปิด)
+    await BackgroundService.scheduleBackgroundReminders();
+    
+    // แสดงข้อมูลการแจ้งเตือนครั้งถัดไป
+    DateTime now = DateTime.now();
+    int nextHour = now.hour + 1;
+    if (nextHour >= 24) nextHour = 0;
+    
+    int actualNextHour = nextHour;
+    bool found = false;
+    for (int i = 0; i < 24 && !found; i++) {
+      int checkHour = (nextHour + i) % 24;
+      bool isInAllowedTime = _isHourBetween(checkHour, reminder.startHour, reminder.endHour);
+      bool isNotInSilentTime = !_isHourBetween(checkHour, reminder.restStartHour, reminder.restEndHour);
+      
+      if (isInAllowedTime && isNotInSilentTime) {
+        actualNextHour = checkHour;
+        found = true;
+      }
+    }
+
+    Get.snackbar(
+      '⏰ เปิดใช้งานแล้ว!',
+      'แจ้งเตือนถัดไป: ${actualNextHour.toString().padLeft(2, '0')}:00 น.\n'
+      'สำหรับ $bodyDescription\n'
+      '🔋 ทำงานได้แม้แอปปิด\n'
+      '(พัก ${reminder.restStartTimeFormatted}-${reminder.restEndTimeFormatted})',
+      backgroundColor: Colors.green.withOpacity(0.2),
+      colorText: Colors.white,
+      duration: Duration(seconds: 6),
     );
   }
 
@@ -517,6 +666,7 @@ class _ClockScreenState extends State<ClockScreen> {
     );
   }
 
+  // [ส่วนอื่นๆ ของโค้ดที่เหลือเหมือนเดิม...]
   void _showAddReminderDialog() {
     _showReminderDialog(null, -1);
   }
@@ -815,52 +965,6 @@ class _ClockScreenState extends State<ClockScreen> {
           ),
         ],
       ),
-    );
-  }
-
-  void _activateReminder(ReminderItem reminder) async {
-    // สร้าง payload ที่มีข้อมูลของ body areas ที่เลือก
-    String payload = 'exercise_${reminder.selectedBodyAreas.map((a) => a.id).join('_')}';
-
-    // สร้างข้อความแจ้งเตือนที่มีรายละเอียดของส่วนที่เลือก
-    String bodyDescription = reminder.selectedBodyAreas.map((area) => '${area.icon} ${area.title}').join(', ');
-    
-    // ใช้ระบบแจ้งเตือนแบบใหม่ที่คำนวณจากเวลาปัจจุบัน
-    await LocalNotifications.scheduleRepeatingHourlyNotification(
-      title: '🏃‍♂️ ${reminder.title}',
-      body: 'ถึงเวลาออกกำลังกาย! $bodyDescription - กดเพื่อเริ่มออกกำลังกาย',
-      payload: payload,
-      startHour: reminder.startHour,
-      endHour: reminder.endHour,
-      silentStartHour: reminder.restStartHour,
-      silentEndHour: reminder.restEndHour,
-    );
-
-    // แสดงข้อมูลการแจ้งเตือนครั้งถัดไป
-    DateTime now = DateTime.now();
-    int nextHour = now.hour + 1;
-    if (nextHour >= 24) nextHour = 0;
-    
-    // หาชั่วโมงถัดไปที่จะแจ้งเตือน
-    int actualNextHour = nextHour;
-    bool found = false;
-    for (int i = 0; i < 24 && !found; i++) {
-      int checkHour = (nextHour + i) % 24;
-      bool isInAllowedTime = _isHourBetween(checkHour, reminder.startHour, reminder.endHour);
-      bool isNotInSilentTime = !_isHourBetween(checkHour, reminder.restStartHour, reminder.restEndHour);
-      
-      if (isInAllowedTime && isNotInSilentTime) {
-        actualNextHour = checkHour;
-        found = true;
-      }
-    }
-
-    Get.snackbar(
-      '⏰ เปิดใช้งานแล้ว!',
-      'แจ้งเตือนถัดไป: ${actualNextHour.toString().padLeft(2, '0')}:00 น.\nสำหรับ $bodyDescription\n(พัก ${reminder.restStartTimeFormatted}-${reminder.restEndTimeFormatted})',
-      backgroundColor: Colors.green.withOpacity(0.2),
-      colorText: Colors.white,
-      duration: Duration(seconds: 5),
     );
   }
 
