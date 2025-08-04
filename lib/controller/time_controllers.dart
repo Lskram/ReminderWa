@@ -125,45 +125,14 @@ class ClockController extends GetxController {
         reminders.value = decoded.map((item) => ReminderItem.fromJson(item)).toList();
         print('✅ Loaded ${reminders.length} reminders from storage');
       } else {
-        // Default reminder if none exists
-        reminders.value = [
-          ReminderItem(
-            id: 1,
-            title: 'การแจ้งเตือนเริ่มต้น',
-            startHour: 8,
-            startMinute: 0,
-            startSecond: 0,
-            endHour: 18,
-            endMinute: 0,
-            endSecond: 0,
-            selectedBodyAreas: [bodyAreas[2], bodyAreas[3]], // คอ, บ่าไหล่
-            restStartHour: 12,
-            restStartMinute: 0,
-            restStartSecond: 0,
-            restEndHour: 13,
-            restEndMinute: 0,
-            restEndSecond: 0,
-            isActive: true,
-          ),
-        ];
-        await _saveReminders();
-        print('✅ Created default reminder');
+        // No default reminder - start with empty list
+        reminders.value = [];
+        print('✅ No saved reminders, starting with empty list');
       }
     } catch (e) {
       print('❌ Error loading reminders: $e');
-      // Fallback to default
-      reminders.value = [
-        ReminderItem(
-          id: 1,
-          title: 'การแจ้งเตือนเริ่มต้น',
-          startHour: 8,
-          endHour: 18,
-          selectedBodyAreas: [bodyAreas[2], bodyAreas[3]],
-          restStartHour: 12,
-          restEndHour: 13,
-          isActive: true,
-        ),
-      ];
+      // Start with empty list on error
+      reminders.value = [];
     } finally {
       isLoading.value = false;
     }

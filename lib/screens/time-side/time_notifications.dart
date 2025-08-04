@@ -180,42 +180,57 @@ class LocalNotifications {
     developer.log('✅ Notification sent: $title');
   }
 
-  // กำหนดเวลาแจ้งเตือนซ้ำทุก 1 ชั่วโมง พร้อมระบบพัก
+  // กำหนดเวลาแจ้งเตือนทุกชั่วโมงตามเวลาปัจจุบัน
   static Future scheduleHourlyNotification({
     required String title,
     required String body,
     required String payload,
-    required int startHour, // เริ่มแจ้งเตือนกี่โมง (0-23)
-    required int endHour,   // หยุดแจ้งเตือนกี่โมง (0-23)
-    required int silentStartHour, // เริ่มช่วงห้ามแจ้งเตือน (0-23)
-    required int silentEndHour,   // สิ้นสุดช่วงห้ามแจ้งเตือน (0-23)
+    required int startHour, 
+    required int endHour,   
+    required int silentStartHour, 
+    required int silentEndHour,   
   }) async {
     // ยกเลิกการแจ้งเตือนเก่าทั้งหมด
     await flutterLocalNotificationsPlugin.cancelAll();
     developer.log('🗑️ Cleared all previous notifications');
     
+    final now = DateTime.now();
     int scheduledCount = 0;
     
-    // สร้างการแจ้งเตือนสำหรับแต่ละชั่วโมง
-    for (int hour = 0; hour < 24; hour++) {
-      // เช็คว่าอยู่ในช่วงเวลาที่อนุญาต
-      bool isInAllowedTime = _isHourBetween(hour, startHour, endHour);
-      // เช็คว่าไม่อยู่ในช่วงเวลาห้ามแจ้งเตือน
-      bool isNotInSilentTime = !_isHourBetween(hour, silentStartHour, silentEndHour);
+    // สร้างการแจ้งเตือนสำหรับวันนี้และพรุ่งนี้
+    for (int dayOffset = 0; dayOffset < 2; dayOffset++) {
+      final targetDate = now.add(Duration(days: dayOffset));
       
-      if (isInAllowedTime && isNotInSilentTime) {
-        await _scheduleNotificationAtHour(
-          id: hour,
-          title: title,
-          body: body,
-          payload: payload,
-          hour: hour,
-        );
-        scheduledCount++;
+      // สร้างการแจ้งเตือนสำหรับทุกชั่วโมงในวัน
+      for (int hour = 0; hour < 24; hour++) {
+        // เช็คว่าอยู่ในช่วงเวลาที่อนุญาต
+        bool isInAllowedTime = _isHourBetween(hour, startHour, endHour);
+        // เช็คว่าไม่อยู่ในช่วงเวลาห้ามแจ้งเตือน
+        bool isNotInSilentTime = !_isHourBetween(hour, silentStartHour, silentEndHour);
+        
+        if (isInAllowedTime && isNotInSilentTime) {
+          // สำหรับวันนี้ ต้องเช็คว่าเวลานั้นยังไม่ผ่านไป
+          if (dayOffset == 0) {
+            final scheduleTime = DateTime(targetDate.year, targetDate.month, targetDate.day, hour, 0, 0);
+            if (scheduleTime.isBefore(now)) {
+              continue; // ข้ามเวลาที่ผ่านไปแล้ว
+            }
+          }
+          
+          await _scheduleNotificationAtSpecificTime(
+            id: (dayOffset * 100) + hour, // Unique ID for each day/hour
+            title: title,
+            body: body,
+            payload: payload,
+            targetDate: targetDate,
+            hour: hour,
+          );
+          scheduledCount++;
+        }
       }
     }
     
-    developer.log('⏰ Scheduled $scheduledCount hourly notifications');
+    developer.log('⏰ Scheduled $scheduledCount notifications (starting from current time)');
   }
   
   // Helper: เช็คว่าชั่วโมงอยู่ในช่วงที่กำหนดหรือไม่
@@ -228,12 +243,13 @@ class LocalNotifications {
     }
   }
   
-  // Helper: สร้างการแจ้งเตือนสำหรับชั่วโมงเฉพาะ
-  static Future _scheduleNotificationAtHour({
+  // Helper: สร้างการแจ้งเตือนสำหรับเวลาเฉพาะ
+  static Future _scheduleNotificationAtSpecificTime({
     required int id,
     required String title,
     required String body,
     required String payload,
+    required DateTime targetDate,
     required int hour,
   }) async {
     final AndroidNotificationDetails androidNotificationDetails =
@@ -264,28 +280,40 @@ class LocalNotifications {
     );
 
     try {
+      // สร้างเวลาที่ต้องการแจ้งเตือน
+      final scheduleTime = DateTime(
+        targetDate.year, 
+        targetDate.month, 
+        targetDate.day, 
+        hour, 
+        0, 
+        0
+      );
+      
+      final tz.TZDateTime scheduledDate = tz.TZDateTime.from(scheduleTime, tz.local);
+      
       await flutterLocalNotificationsPlugin.zonedSchedule(
         id,
         title,
         "$body - ${hour.toString().padLeft(2, '0')}:00 น.",
-        _nextInstanceOfHour(hour),
+        scheduledDate,
         notificationDetails,
         androidScheduleMode: AndroidScheduleMode.exactAllowWhileIdle,
-        matchDateTimeComponents: DateTimeComponents.time, // ทำซ้ำทุกวัน
         payload: payload,
       );
-      developer.log('📅 Scheduled notification for $hour:00');
+      
+      developer.log('📅 Scheduled notification for ${scheduleTime.day}/${scheduleTime.month} ${hour.toString().padLeft(2, '0')}:00');
     } catch (e) {
       developer.log('❌ Error scheduling notification for $hour:00: $e');
     }
   }
   
-  // Helper: หาเวลาถัดไปของชั่วโมงที่กำหนด
+  // Helper: หาเวลาถัดไปของชั่วโมงที่กำหนด (สำหรับการแจ้งเตือนซ้ำ)
   static tz.TZDateTime _nextInstanceOfHour(int hour) {
     try {
       final now = tz.TZDateTime.now(tz.local);
       var scheduledDate = tz.TZDateTime(tz.local, now.year, now.month, now.day, hour);
-      if (scheduledDate.isBefore(now)) {
+      if (scheduledDate.isBefore(now) || scheduledDate.isAtSameMomentAs(now)) {
         scheduledDate = scheduledDate.add(Duration(days: 1));
       }
       return scheduledDate;
@@ -294,10 +322,114 @@ class LocalNotifications {
       // Fallback to UTC if local timezone fails
       final now = tz.TZDateTime.now(tz.UTC);
       var scheduledDate = tz.TZDateTime(tz.UTC, now.year, now.month, now.day, hour);
-      if (scheduledDate.isBefore(now)) {
+      if (scheduledDate.isBefore(now) || scheduledDate.isAtSameMomentAs(now)) {
         scheduledDate = scheduledDate.add(Duration(days: 1));
       }
       return scheduledDate;
+    }
+  }
+
+  // สร้างการแจ้งเตือนซ้ำทุกชั่วโมงตามรูปแบบ interval
+  static Future scheduleRepeatingHourlyNotification({
+    required String title,
+    required String body,
+    required String payload,
+    required int startHour,
+    required int endHour,
+    required int silentStartHour,
+    required int silentEndHour,
+  }) async {
+    await flutterLocalNotificationsPlugin.cancelAll();
+    developer.log('🗑️ Cleared all previous notifications');
+
+    int scheduledCount = 0;
+    final now = DateTime.now();
+
+    // คำนวณชั่วโมงถัดไปที่ควรแจ้งเตือน
+    int nextHour = now.hour + 1;
+    if (nextHour >= 24) nextHour = 0;
+
+    // สร้างการแจ้งเตือนสำหรับ 48 ชั่วโมง (2 วัน)
+    for (int i = 0; i < 48; i++) {
+      int targetHour = (nextHour + i) % 24;
+      int dayOffset = (nextHour + i) ~/ 24;
+      
+      // เช็คว่าอยู่ในช่วงเวลาที่อนุญาต
+      bool isInAllowedTime = _isHourBetween(targetHour, startHour, endHour);
+      bool isNotInSilentTime = !_isHourBetween(targetHour, silentStartHour, silentEndHour);
+      
+      if (isInAllowedTime && isNotInSilentTime) {
+        DateTime targetDateTime = now.add(Duration(days: dayOffset, hours: i + 1)).copyWith(
+          minute: 0,
+          second: 0,
+          millisecond: 0,
+        );
+
+        await _scheduleExactNotification(
+          id: 1000 + i,
+          title: title,
+          body: "$body - ${targetHour.toString().padLeft(2, '0')}:00 น.",
+          payload: payload,
+          scheduledDate: targetDateTime,
+        );
+        scheduledCount++;
+      }
+    }
+
+    developer.log('⏰ Scheduled $scheduledCount repeating hourly notifications');
+  }
+
+  // Helper: สร้างการแจ้งเตือนแบบ exact time
+  static Future _scheduleExactNotification({
+    required int id,
+    required String title,
+    required String body,
+    required String payload,
+    required DateTime scheduledDate,
+  }) async {
+    const AndroidNotificationDetails androidNotificationDetails =
+        AndroidNotificationDetails(
+          'exact_exercise_channel',
+          'Exact Exercise Notifications',
+          channelDescription: 'Exact time exercise reminders',
+          importance: Importance.max,
+          priority: Priority.high,
+          showWhen: true,
+          enableVibration: true,
+          playSound: true,
+          icon: '@mipmap/ic_launcher',
+        );
+    
+    const DarwinNotificationDetails iosNotificationDetails =
+        DarwinNotificationDetails(
+          presentAlert: true,
+          presentBadge: true,
+          presentSound: true,
+          interruptionLevel: InterruptionLevel.active,
+        );
+    
+    const NotificationDetails notificationDetails = NotificationDetails(
+      android: androidNotificationDetails,
+      iOS: iosNotificationDetails,
+      macOS: iosNotificationDetails,
+    );
+
+    try {
+      final tz.TZDateTime tzScheduledDate = tz.TZDateTime.from(scheduledDate, tz.local);
+      
+      await flutterLocalNotificationsPlugin.zonedSchedule(
+        id,
+        title,
+        body,
+        tzScheduledDate,
+        notificationDetails,
+        androidScheduleMode: AndroidScheduleMode.exactAllowWhileIdle,
+        payload: payload,
+      );
+
+      developer.log('📅 Scheduled exact notification for ${scheduledDate.day}/${scheduledDate.month} ${scheduledDate.hour}:${scheduledDate.minute.toString().padLeft(2, '0')}');
+    } catch (e) {
+      developer.log('❌ Error scheduling exact notification: $e');
     }
   }
   

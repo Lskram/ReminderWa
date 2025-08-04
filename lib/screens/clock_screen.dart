@@ -643,8 +643,8 @@ class _ClockScreenState extends State<ClockScreen> {
     // สร้างข้อความแจ้งเตือนที่มีรายละเอียดของส่วนที่เลือก
     String bodyDescription = reminder.selectedBodyAreas.map((area) => '${area.icon} ${area.title}').join(', ');
     
-    // ตั้งการแจ้งเตือนหลัก
-    await LocalNotifications.scheduleHourlyNotification(
+    // ใช้ระบบแจ้งเตือนแบบใหม่ที่คำนวณจากเวลาปัจจุบัน
+    await LocalNotifications.scheduleRepeatingHourlyNotification(
       title: '🏃‍♂️ ${reminder.title}',
       body: 'ถึงเวลาออกกำลังกาย! $bodyDescription - กดเพื่อเริ่มออกกำลังกาย',
       payload: payload,
@@ -654,13 +654,42 @@ class _ClockScreenState extends State<ClockScreen> {
       silentEndHour: reminder.restEndHour,
     );
 
+    // แสดงข้อมูลการแจ้งเตือนครั้งถัดไป
+    DateTime now = DateTime.now();
+    int nextHour = now.hour + 1;
+    if (nextHour >= 24) nextHour = 0;
+    
+    // หาชั่วโมงถัดไปที่จะแจ้งเตือน
+    int actualNextHour = nextHour;
+    bool found = false;
+    for (int i = 0; i < 24 && !found; i++) {
+      int checkHour = (nextHour + i) % 24;
+      bool isInAllowedTime = _isHourBetween(checkHour, reminder.startHour, reminder.endHour);
+      bool isNotInSilentTime = !_isHourBetween(checkHour, reminder.restStartHour, reminder.restEndHour);
+      
+      if (isInAllowedTime && isNotInSilentTime) {
+        actualNextHour = checkHour;
+        found = true;
+      }
+    }
+
     Get.snackbar(
       '⏰ เปิดใช้งานแล้ว!',
-      'แจ้งเตือน ${reminder.startTimeFormatted}-${reminder.endTimeFormatted} สำหรับ $bodyDescription (พัก ${reminder.restStartTimeFormatted}-${reminder.restEndTimeFormatted})',
+      'แจ้งเตือนถัดไป: ${actualNextHour.toString().padLeft(2, '0')}:00 น.\nสำหรับ $bodyDescription\n(พัก ${reminder.restStartTimeFormatted}-${reminder.restEndTimeFormatted})',
       backgroundColor: Colors.green.withOpacity(0.2),
       colorText: Colors.white,
-      duration: Duration(seconds: 4),
+      duration: Duration(seconds: 5),
     );
+  }
+
+  // Helper method for checking if hour is between range
+  bool _isHourBetween(int hour, int startHour, int endHour) {
+    if (startHour <= endHour) {
+      return hour >= startHour && hour <= endHour;
+    } else {
+      // Handle overnight periods
+      return hour >= startHour || hour <= endHour;
+    }
   }
 
   String _getThaiDate(DateTime date) {
