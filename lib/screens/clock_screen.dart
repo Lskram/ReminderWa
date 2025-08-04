@@ -334,8 +334,8 @@ class _ClockScreenState extends State<ClockScreen> {
     );
     
     Get.snackbar(
-      '🧪 Test ส่งแล้ว!',
-      'ลองกดการแจ้งเตือนที่ปรากฏขึ้น',
+      '🧪 ทำงานนานแล้วนะ',
+      'ระวังอาการปวดเมื่อย กดที่นี้เพื่อรับการรักษา',
       backgroundColor: Colors.orange.withOpacity(0.2),
       colorText: Colors.white,
       icon: Icon(Icons.bug_report, color: Colors.orange),
@@ -356,7 +356,7 @@ class _ClockScreenState extends State<ClockScreen> {
     int startHour = reminder?.startHour ?? 8;
     int endHour = reminder?.endHour ?? 18;
     int restDuration = reminder?.restDurationHours ?? 1;
-    List<BodyArea> selectedAreas = reminder?.selectedBodyAreas ?? [];
+    List<BodyArea> selectedAreas = List.from(reminder?.selectedBodyAreas ?? []);
 
     Get.dialog(
       AlertDialog(
@@ -364,92 +364,134 @@ class _ClockScreenState extends State<ClockScreen> {
         content: SizedBox(
           width: double.maxFinite,
           child: SingleChildScrollView(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                TextField(
-                  controller: TextEditingController(text: title),
-                  onChanged: (value) => title = value,
-                  decoration: InputDecoration(
-                    labelText: 'ชื่อการแจ้งเตือน',
-                    border: OutlineInputBorder(),
-                  ),
-                ),
-                SizedBox(height: 16),
-                Row(
-                  children: [
-                    Expanded(
-                      child: DropdownButtonFormField<int>(
-                        value: startHour,
-                        decoration: InputDecoration(
-                          labelText: 'เริ่ม',
-                          border: OutlineInputBorder(),
-                        ),
-                        items: List.generate(24, (i) => DropdownMenuItem(
-                          value: i,
-                          child: Text('${i.toString().padLeft(2, '0')}:00'),
-                        )),
-                        onChanged: (value) => startHour = value!,
-                      ),
+            child: StatefulBuilder(
+              builder: (context, setDialogState) => Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  TextField(
+                    controller: TextEditingController(text: title),
+                    onChanged: (value) => title = value,
+                    decoration: InputDecoration(
+                      labelText: 'ชื่อการแจ้งเตือน',
+                      border: OutlineInputBorder(),
                     ),
-                    SizedBox(width: 8),
-                    Expanded(
-                      child: DropdownButtonFormField<int>(
-                        value: endHour,
-                        decoration: InputDecoration(
-                          labelText: 'สิ้นสุด',
-                          border: OutlineInputBorder(),
-                        ),
-                        items: List.generate(24, (i) => DropdownMenuItem(
-                          value: i,
-                          child: Text('${i.toString().padLeft(2, '0')}:00'),
-                        )),
-                        onChanged: (value) => endHour = value!,
-                      ),
-                    ),
-                  ],
-                ),
-                SizedBox(height: 16),
-                DropdownButtonFormField<int>(
-                  value: restDuration,
-                  decoration: InputDecoration(
-                    labelText: 'พักกี่ชั่วโมง',
-                    border: OutlineInputBorder(),
                   ),
-                  items: [1, 2, 3, 4].map((i) => DropdownMenuItem(
-                    value: i,
-                    child: Text('$i ชั่วโมง'),
-                  )).toList(),
-                  onChanged: (value) => restDuration = value!,
-                ),
-                SizedBox(height: 16),
-                Text('วันนี้ปวดตรงไหน? (เลือก 1-2 จุด)'),
-                SizedBox(height: 8),
-                SizedBox(
-                  height: 150,
-                  child: ListView.builder(
-                    itemCount: bodyAreas.length,
-                    itemBuilder: (context, i) {
-                      final area = bodyAreas[i];
-                      final isSelected = selectedAreas.contains(area);
-                      return CheckboxListTile(
-                        title: Text('${area.icon} ${area.title}'),
-                        subtitle: Text(area.symptom, style: TextStyle(fontSize: 12)),
-                        value: isSelected,
-                        onChanged: (bool? value) {
-                          if (value == true) {
-                            if (selectedAreas.length < 2) {
-                              selectedAreas.add(area);
-                            }
-                          } else {
-                            selectedAreas.remove(area);
-                          }
-                        },
-                      );
+                  SizedBox(height: 16),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: DropdownButtonFormField<int>(
+                          value: startHour,
+                          decoration: InputDecoration(
+                            labelText: 'เริ่ม',
+                            border: OutlineInputBorder(),
+                          ),
+                          items: List.generate(24, (i) => DropdownMenuItem(
+                            value: i,
+                            child: Text('${i.toString().padLeft(2, '0')}:00'),
+                          )),
+                          onChanged: (value) {
+                            setDialogState(() {
+                              startHour = value!;
+                            });
+                          },
+                        ),
+                      ),
+                      SizedBox(width: 8),
+                      Expanded(
+                        child: DropdownButtonFormField<int>(
+                          value: endHour,
+                          decoration: InputDecoration(
+                            labelText: 'สิ้นสุด',
+                            border: OutlineInputBorder(),
+                          ),
+                          items: List.generate(24, (i) => DropdownMenuItem(
+                            value: i,
+                            child: Text('${i.toString().padLeft(2, '0')}:00'),
+                          )),
+                          onChanged: (value) {
+                            setDialogState(() {
+                              endHour = value!;
+                            });
+                          },
+                        ),
+                      ),
+                    ],
+                  ),
+                  SizedBox(height: 16),
+                  DropdownButtonFormField<int>(
+                    value: restDuration,
+                    decoration: InputDecoration(
+                      labelText: 'พักกี่ชั่วโมง',
+                      border: OutlineInputBorder(),
+                    ),
+                    items: [1, 2, 3, 4].map((i) => DropdownMenuItem(
+                      value: i,
+                      child: Text('$i ชั่วโมง'),
+                    )).toList(),
+                    onChanged: (value) {
+                      setDialogState(() {
+                        restDuration = value!;
+                      });
                     },
                   ),
-                ),
-              ],
+                  SizedBox(height: 16),
+                  Text(
+                    'วันนี้ปวดตรงไหน? (เลือกได้หลายจุด)',
+                    style: TextStyle(fontWeight: FontWeight.w600),
+                  ),
+                  SizedBox(height: 8),
+                  Container(
+                    height: 200,
+                    decoration: BoxDecoration(
+                      border: Border.all(color: Colors.grey.shade300),
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                    child: ListView.builder(
+                      itemCount: bodyAreas.length,
+                      itemBuilder: (context, i) {
+                        final area = bodyAreas[i];
+                        final isSelected = selectedAreas.any((selected) => selected.id == area.id);
+                        return CheckboxListTile(
+                          dense: true,
+                          title: Text(
+                            '${area.icon} ${area.title}',
+                            style: TextStyle(fontSize: 14),
+                          ),
+                          subtitle: Text(
+                            area.symptom,
+                            style: TextStyle(fontSize: 11, color: Colors.grey.shade600),
+                          ),
+                          value: isSelected,
+                          onChanged: (bool? value) {
+                            setDialogState(() {
+                              if (value == true) {
+                                // เพิ่มพื้นที่ใหม่ถ้ายังไม่มี
+                                if (!selectedAreas.any((selected) => selected.id == area.id)) {
+                                  selectedAreas.add(area);
+                                }
+                              } else {
+                                // ลบพื้นที่ออก
+                                selectedAreas.removeWhere((selected) => selected.id == area.id);
+                              }
+                            });
+                          },
+                        );
+                      },
+                    ),
+                  ),
+                  SizedBox(height: 8),
+                  Text(
+                    'เลือกแล้ว: ${selectedAreas.length} จุด',
+                    style: TextStyle(
+                      fontSize: 12,
+                      color: Colors.grey.shade600,
+                      fontStyle: FontStyle.italic,
+                    ),
+                  ),
+                ],
+              ),
             ),
           ),
         ),
@@ -488,6 +530,13 @@ class _ClockScreenState extends State<ClockScreen> {
                   '✅ บันทึกแล้ว!',
                   reminder == null ? 'เพิ่มการแจ้งเตือนใหม่' : 'แก้ไขการแจ้งเตือนแล้ว',
                   backgroundColor: Colors.green.withOpacity(0.2),
+                  colorText: Colors.white,
+                );
+              } else {
+                Get.snackbar(
+                  '⚠️ กรุณากรอกข้อมูล',
+                  'กรุณากรอกชื่อและเลือกอย่างน้อย 1 จุด',
+                  backgroundColor: Colors.orange.withOpacity(0.2),
                   colorText: Colors.white,
                 );
               }
@@ -531,11 +580,17 @@ class _ClockScreenState extends State<ClockScreen> {
     int restStartHour = reminder.startHour + (totalHours ~/ 2);
     int restEndHour = restStartHour + reminder.restDurationHours;
 
+    // สร้าง payload ที่มีข้อมูลของ body areas ที่เลือก
+    String payload = 'exercise_${reminder.selectedBodyAreas.map((a) => a.id).join('_')}';
+
+    // สร้างข้อความแจ้งเตือนที่มีรายละเอียดของส่วนที่เลือก
+    String bodyDescription = reminder.selectedBodyAreas.map((area) => '${area.icon} ${area.title}').join(', ');
+    
     // ตั้งการแจ้งเตือนหลัก
     await LocalNotifications.scheduleHourlyNotification(
       title: '🏃‍♂️ ${reminder.title}',
-      body: 'ถึงเวลาออกกำลังกาย! ${reminder.selectedBodyAreas.map((a) => a.icon).join(' ')}',
-      payload: 'exercise_${reminder.selectedBodyAreas.map((a) => a.id).join('_')}',
+      body: 'ถึงเวลาออกกำลังกาย! $bodyDescription - กดเพื่อเริ่มออกกำลังกาย',
+      payload: payload,
       startHour: reminder.startHour,
       endHour: reminder.endHour,
       silentStartHour: restStartHour,
@@ -544,10 +599,10 @@ class _ClockScreenState extends State<ClockScreen> {
 
     Get.snackbar(
       '⏰ เปิดใช้งานแล้ว!',
-      'แจ้งเตือน ${reminder.startHour}:00-${reminder.endHour}:00 (พัก $restStartHour:00-$restEndHour:00)',
+      'แจ้งเตือน ${reminder.startHour}:00-${reminder.endHour}:00 สำหรับ $bodyDescription (พัก $restStartHour:00-$restEndHour:00)',
       backgroundColor: Colors.green.withOpacity(0.2),
       colorText: Colors.white,
-      duration: Duration(seconds: 3),
+      duration: Duration(seconds: 4),
     );
   }
 
