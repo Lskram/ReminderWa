@@ -37,7 +37,7 @@ class TimeDetailsScreen extends StatelessWidget {
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              // Empty space with icon
+              // Timer Icon
               Container(
                 width: 120,
                 height: 120,
@@ -77,140 +77,45 @@ class TimeDetailsScreen extends StatelessWidget {
 
               SizedBox(height: 60),
 
-              // Big text notification button
+              // Notification Button
               Container(
                 width: 280,
                 height: 60,
                 child: ElevatedButton.icon(
                   onPressed: () async {
-                    // แสดง big text notification
+                    // ส่งการแจ้งเตือน
                     await LocalNotifications.showBigTextNotification(
-                      id: DateTime.now().millisecondsSinceEpoch ~/ 1000, // ใช้ timestamp เป็น ID
+                      id: DateTime.now().millisecondsSinceEpoch ~/ 1000,
                       title: '📝 ข้อความจาก $timerType',
                       body: 'แตะเพื่อดูข้อความเต็ม...',
                       bigText: '🎉 สวัสดีจาก $timerType!\n\n'
-                          '✨ นี่คือการแจ้งเตือนแบบข้อความยาวที่คุณชอบ\n\n'
+                          '✨ นี่คือการแจ้งเตือนแบบข้อความยาว\n\n'
                           '📋 รายละเอียด:\n'
-                          '• เวลาที่กด: ${DateTime.now().hour.toString().padLeft(2, '0')}:'
+                          '• เวลา: ${DateTime.now().hour.toString().padLeft(2, '0')}:'
                           '${DateTime.now().minute.toString().padLeft(2, '0')}:'
                           '${DateTime.now().second.toString().padLeft(2, '0')}\n'
                           '• ประเภท: $timerType\n'
                           '• สถานะ: ทำงานปกติ ✅\n\n'
-                          '💡 เคล็ดลับ: คุณสามารถขยายการแจ้งเตือนนี้เพื่อดูข้อความทั้งหมด\n\n'
-                          '🚀 ขอบคุณที่ใช้แอปของเรา!\n\n'
-                          '⏰ Timestamp: ${DateTime.now().toString()}',
-                      payload: 'big_text_from_$timerType',
+                          '💡 เคล็ดลับ: ขยายการแจ้งเตือนเพื่อดูข้อความทั้งหมด\n\n'
+                          '🚀 ขอบคุณที่ใช้แอป!',
+                      payload: 'timer_notification_$timerType',
                     );
 
-                    // แสดง dialog เป็น feedback
-                    Get.dialog(
-                      AlertDialog(
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(20),
-                        ),
-                        title: Row(
-                          children: [
-                            Container(
-                              padding: EdgeInsets.all(8),
-                              decoration: BoxDecoration(
-                                color: color.withOpacity(0.1),
-                                shape: BoxShape.circle,
-                              ),
-                              child: Icon(Icons.subject, color: color, size: 24),
-                            ),
-                            SizedBox(width: 12),
-                            Expanded(
-                              child: Text(
-                                'ส่งการแจ้งเตือนแล้ว! 📝',
-                                style: TextStyle(
-                                  fontSize: 18,
-                                  fontWeight: FontWeight.w600,
-                                  color: Colors.black87,
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                        content: Container(
-                          padding: EdgeInsets.symmetric(vertical: 8),
-                          child: Column(
-                            mainAxisSize: MainAxisSize.min,
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                'การแจ้งเตือนข้อความยาวถูกส่งแล้ว!',
-                                style: TextStyle(
-                                  fontSize: 16,
-                                  fontWeight: FontWeight.w500,
-                                  color: Colors.black87,
-                                ),
-                              ),
-                              SizedBox(height: 8),
-                              Text(
-                                'สำหรับ: $timerType',
-                                style: TextStyle(
-                                  fontSize: 14,
-                                  color: Colors.grey.shade600,
-                                ),
-                              ),
-                              SizedBox(height: 12),
-                              Container(
-                                padding: EdgeInsets.all(12),
-                                decoration: BoxDecoration(
-                                  color: color.withOpacity(0.05),
-                                  borderRadius: BorderRadius.circular(12),
-                                  border: Border.all(
-                                    color: color.withOpacity(0.2),
-                                    width: 1,
-                                  ),
-                                ),
-                                child: Row(
-                                  children: [
-                                    Icon(
-                                      Icons.info_outline,
-                                      color: color,
-                                      size: 20,
-                                    ),
-                                    SizedBox(width: 8),
-                                    Expanded(
-                                      child: Text(
-                                        'ตรวจสอบ notification panel เพื่อดูข้อความเต็ม',
-                                        style: TextStyle(
-                                          fontSize: 13,
-                                          color: Colors.grey.shade700,
-                                        ),
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                        actions: [
-                          TextButton(
-                            onPressed: () => Get.back(),
-                            style: TextButton.styleFrom(
-                              padding: EdgeInsets.symmetric(horizontal: 24, vertical: 12),
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(8),
-                              ),
-                            ),
-                            child: Text(
-                              'เข้าใจแล้ว',
-                              style: TextStyle(
-                                color: color,
-                                fontWeight: FontWeight.w600,
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
+                    // แสดง Snackbar แจ้งผลลัพธ์
+                    Get.snackbar(
+                      '✅ ส่งแล้ว!',
+                      'การแจ้งเตือนถูกส่งเรียบร้อย',
+                      backgroundColor: color.withOpacity(0.1),
+                      colorText: Colors.black87,
+                      icon: Icon(Icons.notifications_active, color: color),
+                      duration: Duration(seconds: 2),
+                      margin: EdgeInsets.all(16),
+                      borderRadius: 12,
                     );
                   },
-                  icon: Icon(Icons.subject, size: 24),
+                  icon: Icon(Icons.notifications, size: 24),
                   label: Text(
-                    'ส่งข้อความยาว 📝',
+                    'ส่งการแจ้งเตือน 📝',
                     style: TextStyle(
                       fontSize: 16,
                       fontWeight: FontWeight.w600,
@@ -230,11 +135,11 @@ class TimeDetailsScreen extends StatelessWidget {
 
               SizedBox(height: 40),
 
-              // Additional info
+              // Info Text
               Container(
                 padding: EdgeInsets.symmetric(horizontal: 32),
                 child: Text(
-                  'กดปุ่มเพื่อส่งการแจ้งเตือนข้อความยาว 📝\n'
+                  'กดปุ่มเพื่อส่งการแจ้งเตือน 📝\n'
                   'ลองขยายการแจ้งเตือนดูนะ!',
                   textAlign: TextAlign.center,
                   style: TextStyle(
