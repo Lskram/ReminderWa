@@ -1,3 +1,5 @@
+// lib/screens/time-side/time_notifications.dart (Updated)
+import 'package:flutter/material.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:timezone/timezone.dart' as tz;
 import 'package:timezone/data/latest.dart' as tz;
@@ -5,6 +7,7 @@ import 'package:get/get.dart';
 import 'package:noti/screens/todolist_screen.dart' as todo;
 import 'package:noti/model/presets_ex_models.dart';
 import 'dart:core';
+import 'dart:developer' as developer;
 
 class LocalNotifications {
   // สร้าง static instance เพื่อให้เข้าถึงได้จากทุก method
@@ -44,26 +47,53 @@ class LocalNotifications {
       initializationSettings,
       onDidReceiveNotificationResponse: onDidReceiveNotificationResponse,
     );
+    
+    print('✅ LocalNotifications initialized successfully');
   }
 
-  // Handle notification tap
+  // Enhanced notification tap handler with better navigation
   static void onDidReceiveNotificationResponse(NotificationResponse notificationResponse) async {
     final String? payload = notificationResponse.payload;
+    developer.log('🔔 Notification tapped with payload: $payload');
+    
     if (payload != null) {
-      // Handle navigation based on payload
-      if (payload.startsWith('exercise_') || payload == 'test_exercise') {
-        // Navigate to TodoList with selected body areas
-        try {
-          Get.to(() => todo.TodoListScreen(selectedBodyAreas: _getBodyAreasFromPayload(payload)));
-        } catch (e) {
-          // Navigation failed, ignore silently
+      try {
+        // Handle navigation based on payload
+        if (payload.startsWith('exercise_') || payload == 'test_exercise') {
+          List<BodyArea> selectedAreas = _getBodyAreasFromPayload(payload);
+          
+          developer.log('📋 Navigating to TodoList with ${selectedAreas.length} body areas');
+          
+          // Navigate to TodoList with selected body areas
+          Get.to(() => todo.TodoListScreen(selectedBodyAreas: selectedAreas));
+          
+          // Show success message
+          Future.delayed(Duration(milliseconds: 500), () {
+            Get.snackbar(
+              '🎯 เปิด TodoList แล้ว!',
+              'แผนออกกำลังกายสำหรับ ${selectedAreas.map((a) => a.title).join(', ')}',
+              backgroundColor: Colors.green.withOpacity(0.2),
+              colorText: Colors.white,
+              icon: Icon(Icons.task_alt, color: Colors.green),
+              duration: Duration(seconds: 3),
+            );
+          });
+        } else {
+          developer.log('⚠️ Unknown payload format: $payload');
         }
+      } catch (e) {
+        developer.log('❌ Error handling notification: $e');
+        // Fallback navigation
+        Get.to(() => todo.TodoListScreen());
       }
+    } else {
+      developer.log('⚠️ Notification tapped but no payload found');
     }
   }
 
   static List<BodyArea> _getBodyAreasFromPayload(String payload) {
     if (payload == 'test_exercise') {
+      // Return default areas for test
       return [bodyAreas[2], bodyAreas[3]]; // คอ, บ่าไหล่ สำหรับ test
     }
     
@@ -76,9 +106,12 @@ class LocalNotifications {
         try {
           int id = int.parse(idStr);
           BodyArea? area = bodyAreas.firstWhereOrNull((a) => a.id == id);
-          if (area != null) areas.add(area);
+          if (area != null) {
+            areas.add(area);
+            developer.log('✅ Found body area: ${area.title}');
+          }
         } catch (e) {
-          // Ignore invalid IDs
+          developer.log('⚠️ Invalid ID in payload: $idStr');
         }
       }
       return areas;
@@ -100,7 +133,7 @@ class LocalNotifications {
     return result ?? false;
   }
 
-  // โชว์การแจ้งเตือนคร่าวๆ
+  // โชว์การแจ้งเตือนคร่าวๆ พร้อม enhanced features
   static Future showSimpleNotification({
     required String title,
     required String body,
@@ -115,6 +148,9 @@ class LocalNotifications {
           priority: Priority.high,
           ticker: 'Exercise Reminder',
           showWhen: true,
+          enableVibration: true,
+          playSound: true,
+          icon: '@mipmap/ic_launcher',
         );
     
     const DarwinNotificationDetails iosNotificationDetails =
@@ -122,6 +158,7 @@ class LocalNotifications {
           presentAlert: true,
           presentBadge: true,
           presentSound: true,
+          interruptionLevel: InterruptionLevel.active,
         );
     
     const NotificationDetails notificationDetails = NotificationDetails(
@@ -130,16 +167,20 @@ class LocalNotifications {
       macOS: iosNotificationDetails,
     );
     
+    int notificationId = DateTime.now().millisecondsSinceEpoch ~/ 1000;
+    
     await flutterLocalNotificationsPlugin.show(
-      DateTime.now().millisecondsSinceEpoch ~/ 1000,
+      notificationId,
       title,
       body,
       notificationDetails,
       payload: payload,
     );
+    
+    developer.log('✅ Notification sent: $title');
   }
 
-  // กำหนดเวลาแจ้งเตือนซ้ำทุก 1 ชั่วโมง
+  // กำหนดเวลาแจ้งเตือนซ้ำทุก 1 ชั่วโมง พร้อมระบบพัก
   static Future scheduleHourlyNotification({
     required String title,
     required String body,
@@ -151,6 +192,9 @@ class LocalNotifications {
   }) async {
     // ยกเลิกการแจ้งเตือนเก่าทั้งหมด
     await flutterLocalNotificationsPlugin.cancelAll();
+    developer.log('🗑️ Cleared all previous notifications');
+    
+    int scheduledCount = 0;
     
     // สร้างการแจ้งเตือนสำหรับแต่ละชั่วโมง
     for (int hour = 0; hour < 24; hour++) {
@@ -167,8 +211,11 @@ class LocalNotifications {
           payload: payload,
           hour: hour,
         );
+        scheduledCount++;
       }
     }
+    
+    developer.log('⏰ Scheduled $scheduledCount hourly notifications');
   }
   
   // Helper: เช็คว่าชั่วโมงอยู่ในช่วงที่กำหนดหรือไม่
@@ -197,6 +244,9 @@ class LocalNotifications {
           importance: Importance.max,
           priority: Priority.high,
           showWhen: true,
+          enableVibration: true,
+          playSound: true,
+          icon: '@mipmap/ic_launcher',
         );
     
     const DarwinNotificationDetails iosNotificationDetails =
@@ -204,6 +254,7 @@ class LocalNotifications {
           presentAlert: true,
           presentBadge: true,
           presentSound: true,
+          interruptionLevel: InterruptionLevel.active,
         );
     
     final NotificationDetails notificationDetails = NotificationDetails(
@@ -212,16 +263,21 @@ class LocalNotifications {
       macOS: iosNotificationDetails,
     );
 
-    await flutterLocalNotificationsPlugin.zonedSchedule(
-      id,
-      title,
-      "$body - $hour:00 น.",
-      _nextInstanceOfHour(hour),
-      notificationDetails,
-      androidScheduleMode: AndroidScheduleMode.exactAllowWhileIdle,
-      matchDateTimeComponents: DateTimeComponents.time, // ทำซ้ำทุกวัน
-      payload: payload,
-    );
+    try {
+      await flutterLocalNotificationsPlugin.zonedSchedule(
+        id,
+        title,
+        "$body - ${hour.toString().padLeft(2, '0')}:00 น.",
+        _nextInstanceOfHour(hour),
+        notificationDetails,
+        androidScheduleMode: AndroidScheduleMode.exactAllowWhileIdle,
+        matchDateTimeComponents: DateTimeComponents.time, // ทำซ้ำทุกวัน
+        payload: payload,
+      );
+      developer.log('📅 Scheduled notification for $hour:00');
+    } catch (e) {
+      developer.log('❌ Error scheduling notification for $hour:00: $e');
+    }
   }
   
   // Helper: หาเวลาถัดไปของชั่วโมงที่กำหนด
@@ -234,6 +290,7 @@ class LocalNotifications {
       }
       return scheduledDate;
     } catch (e) {
+      developer.log('⚠️ Timezone error, using UTC: $e');
       // Fallback to UTC if local timezone fails
       final now = tz.TZDateTime.now(tz.UTC);
       var scheduledDate = tz.TZDateTime(tz.UTC, now.year, now.month, now.day, hour);
@@ -247,6 +304,13 @@ class LocalNotifications {
   // ยกเลิกการแจ้งเตือนทั้งหมด
   static Future cancelAllNotifications() async {
     await flutterLocalNotificationsPlugin.cancelAll();
+    developer.log('🗑️ Cancelled all notifications');
+  }
+
+  // ยกเลิกการแจ้งเตือนเฉพาะ ID
+  static Future cancelNotification(int id) async {
+    await flutterLocalNotificationsPlugin.cancel(id);
+    developer.log('🗑️ Cancelled notification ID: $id');
   }
 
   // แสดงการแจ้งเตือนแบบข้อความยาว
@@ -272,6 +336,8 @@ class LocalNotifications {
             summaryText: 'แตะเพื่อดูรายละเอียด',
             htmlFormatSummaryText: true,
           ),
+          enableVibration: true,
+          playSound: true,
         );
     
     const DarwinNotificationDetails iosNotificationDetails =
@@ -279,6 +345,7 @@ class LocalNotifications {
           presentAlert: true,
           presentBadge: true,
           presentSound: true,
+          interruptionLevel: InterruptionLevel.active,
         );
 
     final NotificationDetails notificationDetails = NotificationDetails(
@@ -294,5 +361,74 @@ class LocalNotifications {
       notificationDetails,
       payload: payload,
     );
+    
+    developer.log('✅ Big text notification sent: $title');
+  }
+
+  // แสดงการแจ้งเตือนพร้อมปุ่ม Action
+  static Future showActionNotification({
+    required int id,
+    required String title,
+    required String body,
+    required String payload,
+  }) async {
+    final AndroidNotificationDetails androidNotificationDetails =
+        AndroidNotificationDetails(
+          'action_exercise_channel',
+          'Action Exercise Notifications',
+          channelDescription: 'Exercise notifications with actions',
+          importance: Importance.max,
+          priority: Priority.high,
+          actions: [
+            AndroidNotificationAction(
+              'start_exercise',
+              'เริ่มออกกำลังกาย',
+              icon: DrawableResourceAndroidBitmap('@mipmap/ic_launcher'),
+            ),
+            AndroidNotificationAction(
+              'snooze',
+              'เลื่อน 10 นาที',
+              cancelNotification: false,
+            ),
+          ],
+          enableVibration: true,
+          playSound: true,
+        );
+    
+    const DarwinNotificationDetails iosNotificationDetails =
+        DarwinNotificationDetails(
+          presentAlert: true,
+          presentBadge: true,
+          presentSound: true,
+          interruptionLevel: InterruptionLevel.active,
+        );
+
+    final NotificationDetails notificationDetails = NotificationDetails(
+      android: androidNotificationDetails,
+      iOS: iosNotificationDetails,
+      macOS: iosNotificationDetails,
+    );
+
+    await flutterLocalNotificationsPlugin.show(
+      id,
+      title,
+      body,
+      notificationDetails,
+      payload: payload,
+    );
+    
+    developer.log('✅ Action notification sent: $title');
+  }
+
+  // Get pending notifications count
+  static Future<int> getPendingNotificationsCount() async {
+    final List<PendingNotificationRequest> pendingRequests = 
+        await flutterLocalNotificationsPlugin.pendingNotificationRequests();
+    return pendingRequests.length;
+  }
+
+  // Get all pending notifications
+  static Future<List<PendingNotificationRequest>> getPendingNotifications() async {
+    return await flutterLocalNotificationsPlugin.pendingNotificationRequests();
   }
 }

@@ -1,149 +1,11 @@
+// lib/screens/clock_screen.dart (Updated)
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'dart:async';
-import 'dart:convert';
-import 'package:shared_preferences/shared_preferences.dart';
 import 'package:noti/screens/time-side/time_notifications.dart';
 import 'package:noti/screens/todolist_screen.dart' as todo;
 import 'package:noti/model/presets_ex_models.dart';
-
-class ReminderItem {
-  int id;
-  String title;
-  int startHour;
-  int endHour;
-  List<BodyArea> selectedBodyAreas;
-  int restStartHour;
-  int restEndHour;
-  bool isActive;
-
-  ReminderItem({
-    required this.id,
-    required this.title,
-    required this.startHour,
-    required this.endHour,
-    required this.selectedBodyAreas,
-    required this.restStartHour,
-    required this.restEndHour,
-    this.isActive = true,
-  });
-
-  // Convert to JSON for storage
-  Map<String, dynamic> toJson() {
-    return {
-      'id': id,
-      'title': title,
-      'startHour': startHour,
-      'endHour': endHour,
-      'selectedBodyAreas': selectedBodyAreas.map((area) => area.id).toList(),
-      'restStartHour': restStartHour,
-      'restEndHour': restEndHour,
-      'isActive': isActive,
-    };
-  }
-
-  // Create from JSON
-  factory ReminderItem.fromJson(Map<String, dynamic> json) {
-    List<int> areaIds = List<int>.from(json['selectedBodyAreas']);
-    List<BodyArea> areas = bodyAreas.where((area) => areaIds.contains(area.id)).toList();
-    
-    return ReminderItem(
-      id: json['id'],
-      title: json['title'],
-      startHour: json['startHour'],
-      endHour: json['endHour'],
-      selectedBodyAreas: areas,
-      restStartHour: json['restStartHour'],
-      restEndHour: json['restEndHour'],
-      isActive: json['isActive'] ?? true,
-    );
-  }
-}
-
-class ClockController extends GetxController {
-  static const String _reminderKey = 'saved_reminders';
-  var reminders = <ReminderItem>[].obs;
-
-  @override
-  void onInit() {
-    super.onInit();
-    _loadReminders();
-  }
-
-  // Load reminders from storage
-  Future<void> _loadReminders() async {
-    try {
-      final prefs = await SharedPreferences.getInstance();
-      final String? reminderJson = prefs.getString(_reminderKey);
-      
-      if (reminderJson != null) {
-        final List<dynamic> decoded = jsonDecode(reminderJson);
-        reminders.value = decoded.map((item) => ReminderItem.fromJson(item)).toList();
-      } else {
-        // Default reminder if none exists
-        reminders.value = [
-          ReminderItem(
-            id: 1,
-            title: 'การแจ้งเตือนเริ่มต้น',
-            startHour: 8,
-            endHour: 18,
-            selectedBodyAreas: [bodyAreas[2], bodyAreas[3]], // คอ, บ่าไหล่
-            restStartHour: 12,
-            restEndHour: 13,
-            isActive: true,
-          ),
-        ];
-        await _saveReminders();
-      }
-    } catch (e) {
-      print('Error loading reminders: $e');
-      // Fallback to default
-      reminders.value = [
-        ReminderItem(
-          id: 1,
-          title: 'การแจ้งเตือนเริ่มต้น',
-          startHour: 8,
-          endHour: 18,
-          selectedBodyAreas: [bodyAreas[2], bodyAreas[3]],
-          restStartHour: 12,
-          restEndHour: 13,
-          isActive: true,
-        ),
-      ];
-    }
-  }
-
-  // Save reminders to storage
-  Future<void> _saveReminders() async {
-    try {
-      final prefs = await SharedPreferences.getInstance();
-      final String encoded = jsonEncode(reminders.map((item) => item.toJson()).toList());
-      await prefs.setString(_reminderKey, encoded);
-    } catch (e) {
-      print('Error saving reminders: $e');
-    }
-  }
-
-  void addReminder(ReminderItem reminder) {
-    reminders.add(reminder);
-    _saveReminders();
-  }
-
-  void updateReminder(int index, ReminderItem reminder) {
-    reminders[index] = reminder;
-    _saveReminders();
-  }
-
-  void deleteReminder(int index) {
-    reminders.removeAt(index);
-    _saveReminders();
-  }
-
-  void toggleReminder(int index, bool isActive) {
-    reminders[index].isActive = isActive;
-    _saveReminders();
-  }
-}
+import 'package:noti/controller/time_controllers.dart';
 
 class ClockScreen extends StatefulWidget {
   const ClockScreen({super.key});
@@ -251,17 +113,20 @@ class _ClockScreenState extends State<ClockScreen> {
               ),
             ),
 
-            // Test Button
+            // Test Button with enhanced functionality
             Container(
               margin: EdgeInsets.all(16),
               child: ElevatedButton.icon(
-                onPressed: () => _testNotification(),
+                onPressed: () => _testNotificationWithNavigation(),
                 icon: Icon(Icons.bug_report),
-                label: Text('Test การแจ้งเตือน'),
+                label: Text('Test การแจ้งเตือน → TodoList'),
                 style: ElevatedButton.styleFrom(
                   backgroundColor: Colors.orange,
                   foregroundColor: Colors.white,
                   padding: EdgeInsets.symmetric(horizontal: 24, vertical: 12),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
                 ),
               ),
             ),
@@ -290,7 +155,7 @@ class _ClockScreenState extends State<ClockScreen> {
                             ),
                           ),
                           Obx(() => Text(
-                            '${controller.reminders.where((r) => r.isActive).length} รายการ',
+                            '${controller.activeRemindersCount} รายการ',
                             style: TextStyle(
                               color: Colors.grey.shade400,
                               fontSize: 14,
@@ -300,14 +165,22 @@ class _ClockScreenState extends State<ClockScreen> {
                       ),
                     ),
                     Expanded(
-                      child: Obx(() => ListView.builder(
-                        padding: EdgeInsets.symmetric(horizontal: 16),
-                        itemCount: controller.reminders.length,
-                        itemBuilder: (context, index) {
-                          final reminder = controller.reminders[index];
-                          return _buildReminderCard(reminder, index);
-                        },
-                      )),
+                      child: Obx(() {
+                        if (controller.isLoading.value) {
+                          return Center(
+                            child: CircularProgressIndicator(color: Colors.white),
+                          );
+                        }
+                        
+                        return ListView.builder(
+                          padding: EdgeInsets.symmetric(horizontal: 16),
+                          itemCount: controller.reminders.length,
+                          itemBuilder: (context, index) {
+                            final reminder = controller.reminders[index];
+                            return _buildReminderCard(reminder, index);
+                          },
+                        );
+                      }),
                     ),
                   ],
                 ),
@@ -318,7 +191,7 @@ class _ClockScreenState extends State<ClockScreen> {
             Padding(
               padding: EdgeInsets.all(16),
               child: Text(
-                '+ เพิ่มแจ้งเตือน • 📋 TodoList • 🧪 Test',
+                '+ เพิ่มแจ้งเตือน • 📋 TodoList • 🧪 Test → TodoList',
                 textAlign: TextAlign.center,
                 style: TextStyle(
                   color: Colors.grey.shade500,
@@ -394,7 +267,7 @@ class _ClockScreenState extends State<ClockScreen> {
           ),
           SizedBox(height: 8),
           Text(
-            '⏰ ${reminder.startHour.toString().padLeft(2, '0')}:00 - ${reminder.endHour.toString().padLeft(2, '0')}:00',
+            '⏰ ${reminder.startTimeFormatted} - ${reminder.endTimeFormatted}',
             style: TextStyle(
               color: Colors.grey.shade300,
               fontSize: 14,
@@ -402,7 +275,7 @@ class _ClockScreenState extends State<ClockScreen> {
           ),
           SizedBox(height: 4),
           Text(
-            '💤 พัก ${reminder.restStartHour.toString().padLeft(2, '0')}:00 - ${reminder.restEndHour.toString().padLeft(2, '0')}:00',
+            '💤 พัก ${reminder.restStartTimeFormatted} - ${reminder.restEndTimeFormatted}',
             style: TextStyle(
               color: Colors.grey.shade400,
               fontSize: 12,
@@ -433,20 +306,32 @@ class _ClockScreenState extends State<ClockScreen> {
     );
   }
 
-  void _testNotification() async {
+  // Enhanced test notification with proper navigation
+  void _testNotificationWithNavigation() async {
+    // Show immediate notification
     await LocalNotifications.showSimpleNotification(
       title: '🧪 Test การแจ้งเตือน',
       body: 'ถึงเวลาออกกำลังกายแล้ว! กดเพื่อเข้าสู่ TodoList',
-      payload: 'test_exercise',
+      payload: 'test_exercise', // This will trigger navigation to TodoList
     );
     
+    // Show snackbar confirmation
     Get.snackbar(
-      '🧪 ทำงานนานแล้วนะ',
-      'ระวังอาการปวดเมื่อย กดที่นี้เพื่อรับการรักษา',
+      '🧪 ส่งการแจ้งเตือนแล้ว!',
+      'ลองกดที่การแจ้งเตือนที่ปรากฏ → จะไป TodoList อัตโนมัติ',
       backgroundColor: Colors.orange.withOpacity(0.2),
       colorText: Colors.white,
-      icon: Icon(Icons.bug_report, color: Colors.orange),
-      duration: Duration(seconds: 3),
+      icon: Icon(Icons.notifications_active, color: Colors.orange),
+      duration: Duration(seconds: 4),
+      mainButton: TextButton(
+        onPressed: () {
+          // Manual navigation to TodoList for immediate testing
+          Get.to(() => todo.TodoListScreen(
+            selectedBodyAreas: [bodyAreas[2], bodyAreas[3]], // คอ, บ่าไหล่
+          ));
+        },
+        child: Text('ไป TodoList', style: TextStyle(color: Colors.orange)),
+      ),
     );
   }
 
@@ -458,30 +343,20 @@ class _ClockScreenState extends State<ClockScreen> {
     _showReminderDialog(reminder, index);
   }
 
-  List<int> _generateHourList(int startHour, int endHour) {
-    List<int> hours = [];
-    if (startHour <= endHour) {
-      for (int i = startHour; i <= endHour; i++) {
-        hours.add(i);
-      }
-    } else {
-      // Handle overnight periods
-      for (int i = startHour; i < 24; i++) {
-        hours.add(i);
-      }
-      for (int i = 0; i <= endHour; i++) {
-        hours.add(i);
-      }
-    }
-    return hours;
-  }
-
   void _showReminderDialog(ReminderItem? reminder, int index) {
     String title = reminder?.title ?? '';
     int startHour = reminder?.startHour ?? 8;
+    int startMinute = reminder?.startMinute ?? 0;
+    int startSecond = reminder?.startSecond ?? 0;
     int endHour = reminder?.endHour ?? 18;
+    int endMinute = reminder?.endMinute ?? 0;
+    int endSecond = reminder?.endSecond ?? 0;
     int restStartHour = reminder?.restStartHour ?? 12;
+    int restStartMinute = reminder?.restStartMinute ?? 0;
+    int restStartSecond = reminder?.restStartSecond ?? 0;
     int restEndHour = reminder?.restEndHour ?? 13;
+    int restEndMinute = reminder?.restEndMinute ?? 0;
+    int restEndSecond = reminder?.restEndSecond ?? 0;
     List<BodyArea> selectedAreas = List.from(reminder?.selectedBodyAreas ?? []);
 
     Get.dialog(
@@ -492,17 +367,6 @@ class _ClockScreenState extends State<ClockScreen> {
           child: SingleChildScrollView(
             child: StatefulBuilder(
               builder: (context, setDialogState) {
-                // Generate available hours for rest period
-                List<int> availableRestHours = _generateHourList(startHour, endHour);
-                
-                // Validate rest hours are within range
-                if (!availableRestHours.contains(restStartHour)) {
-                  restStartHour = availableRestHours.isNotEmpty ? availableRestHours.first : startHour;
-                }
-                if (!availableRestHours.contains(restEndHour)) {
-                  restEndHour = availableRestHours.isNotEmpty ? availableRestHours.last : endHour;
-                }
-
                 return Column(
                   mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -517,126 +381,99 @@ class _ClockScreenState extends State<ClockScreen> {
                     ),
                     SizedBox(height: 16),
                     
-                    // Work hours
+                    // Work hours with seconds precision
                     Text(
                       'ช่วงเวลาทำงาน',
                       style: TextStyle(fontWeight: FontWeight.w600, fontSize: 16),
                     ),
                     SizedBox(height: 8),
+                    
+                    // Start time
+                    Text('เวลาเริ่ม:', style: TextStyle(fontWeight: FontWeight.w500)),
+                    SizedBox(height: 4),
                     Row(
                       children: [
-                        Expanded(
-                          child: DropdownButtonFormField<int>(
-                            value: startHour,
-                            decoration: InputDecoration(
-                              labelText: 'เริ่ม',
-                              border: OutlineInputBorder(),
-                            ),
-                            items: List.generate(24, (i) => DropdownMenuItem(
-                              value: i,
-                              child: Text('${i.toString().padLeft(2, '0')}:00'),
-                            )),
-                            onChanged: (value) {
-                              setDialogState(() {
-                                startHour = value!;
-                                // Update available rest hours
-                                List<int> newAvailableHours = _generateHourList(startHour, endHour);
-                                if (!newAvailableHours.contains(restStartHour)) {
-                                  restStartHour = newAvailableHours.isNotEmpty ? newAvailableHours.first : startHour;
-                                }
-                                if (!newAvailableHours.contains(restEndHour)) {
-                                  restEndHour = newAvailableHours.isNotEmpty ? newAvailableHours.last : endHour;
-                                }
-                              });
-                            },
-                          ),
-                        ),
+                        Expanded(child: _buildTimeDropdown('ชั่วโมง', startHour, 24, (value) {
+                          setDialogState(() => startHour = value);
+                        })),
                         SizedBox(width: 8),
-                        Expanded(
-                          child: DropdownButtonFormField<int>(
-                            value: endHour,
-                            decoration: InputDecoration(
-                              labelText: 'สิ้นสุด',
-                              border: OutlineInputBorder(),
-                            ),
-                            items: List.generate(24, (i) => DropdownMenuItem(
-                              value: i,
-                              child: Text('${i.toString().padLeft(2, '0')}:00'),
-                            )),
-                            onChanged: (value) {
-                              setDialogState(() {
-                                endHour = value!;
-                                // Update available rest hours
-                                List<int> newAvailableHours = _generateHourList(startHour, endHour);
-                                if (!newAvailableHours.contains(restStartHour)) {
-                                  restStartHour = newAvailableHours.isNotEmpty ? newAvailableHours.first : startHour;
-                                }
-                                if (!newAvailableHours.contains(restEndHour)) {
-                                  restEndHour = newAvailableHours.isNotEmpty ? newAvailableHours.last : endHour;
-                                }
-                              });
-                            },
-                          ),
-                        ),
+                        Expanded(child: _buildTimeDropdown('นาที', startMinute, 60, (value) {
+                          setDialogState(() => startMinute = value);
+                        })),
+                        SizedBox(width: 8),
+                        Expanded(child: _buildTimeDropdown('วินาที', startSecond, 60, (value) {
+                          setDialogState(() => startSecond = value);
+                        })),
+                      ],
+                    ),
+                    
+                    SizedBox(height: 12),
+                    
+                    // End time
+                    Text('เวลาสิ้นสุด:', style: TextStyle(fontWeight: FontWeight.w500)),
+                    SizedBox(height: 4),
+                    Row(
+                      children: [
+                        Expanded(child: _buildTimeDropdown('ชั่วโมง', endHour, 24, (value) {
+                          setDialogState(() => endHour = value);
+                        })),
+                        SizedBox(width: 8),
+                        Expanded(child: _buildTimeDropdown('นาที', endMinute, 60, (value) {
+                          setDialogState(() => endMinute = value);
+                        })),
+                        SizedBox(width: 8),
+                        Expanded(child: _buildTimeDropdown('วินาที', endSecond, 60, (value) {
+                          setDialogState(() => endSecond = value);
+                        })),
                       ],
                     ),
                     
                     SizedBox(height: 16),
                     
-                    // Rest period
+                    // Rest period with seconds precision
                     Text(
                       'ช่วงเวลาพัก (ไม่แจ้งเตือน)',
                       style: TextStyle(fontWeight: FontWeight.w600, fontSize: 16),
                     ),
                     SizedBox(height: 8),
+                    
+                    // Rest start time
+                    Text('เริ่มพัก:', style: TextStyle(fontWeight: FontWeight.w500)),
+                    SizedBox(height: 4),
                     Row(
                       children: [
-                        Expanded(
-                          child: DropdownButtonFormField<int>(
-                            value: restStartHour,
-                            decoration: InputDecoration(
-                              labelText: 'เริ่มพัก',
-                              border: OutlineInputBorder(),
-                            ),
-                            items: availableRestHours.map((hour) => DropdownMenuItem(
-                              value: hour,
-                              child: Text('${hour.toString().padLeft(2, '0')}:00'),
-                            )).toList(),
-                            onChanged: (value) {
-                              setDialogState(() {
-                                restStartHour = value!;
-                                // Ensure rest end is after rest start
-                                if (restEndHour <= restStartHour) {
-                                  int nextIndex = availableRestHours.indexOf(restStartHour) + 1;
-                                  if (nextIndex < availableRestHours.length) {
-                                    restEndHour = availableRestHours[nextIndex];
-                                  }
-                                }
-                              });
-                            },
-                          ),
-                        ),
+                        Expanded(child: _buildTimeDropdown('ชั่วโมง', restStartHour, 24, (value) {
+                          setDialogState(() => restStartHour = value);
+                        })),
                         SizedBox(width: 8),
-                        Expanded(
-                          child: DropdownButtonFormField<int>(
-                            value: restEndHour,
-                            decoration: InputDecoration(
-                              labelText: 'สิ้นสุดพัก',
-                              border: OutlineInputBorder(),
-                            ),
-                            items: availableRestHours.where((hour) => 
-                              availableRestHours.indexOf(hour) > availableRestHours.indexOf(restStartHour)
-                            ).map((hour) => DropdownMenuItem(
-                              value: hour,
-                              child: Text('${hour.toString().padLeft(2, '0')}:00'),
-                            )).toList(),
-                            onChanged: (value) {
-                              setDialogState(() {
-                                restEndHour = value!;
-                              });
-                            },
-                          ),
-                        ),
+                        Expanded(child: _buildTimeDropdown('นาที', restStartMinute, 60, (value) {
+                          setDialogState(() => restStartMinute = value);
+                        })),
+                        SizedBox(width: 8),
+                        Expanded(child: _buildTimeDropdown('วินาที', restStartSecond, 60, (value) {
+                          setDialogState(() => restStartSecond = value);
+                        })),
+                      ],
+                    ),
+                    
+                    SizedBox(height: 12),
+                    
+                    // Rest end time
+                    Text('สิ้นสุดพัก:', style: TextStyle(fontWeight: FontWeight.w500)),
+                    SizedBox(height: 4),
+                    Row(
+                      children: [
+                        Expanded(child: _buildTimeDropdown('ชั่วโมง', restEndHour, 24, (value) {
+                          setDialogState(() => restEndHour = value);
+                        })),
+                        SizedBox(width: 8),
+                        Expanded(child: _buildTimeDropdown('นาที', restEndMinute, 60, (value) {
+                          setDialogState(() => restEndMinute = value);
+                        })),
+                        SizedBox(width: 8),
+                        Expanded(child: _buildTimeDropdown('วินาที', restEndSecond, 60, (value) {
+                          setDialogState(() => restEndSecond = value);
+                        })),
                       ],
                     ),
                     
@@ -710,10 +547,18 @@ class _ClockScreenState extends State<ClockScreen> {
                   id: reminder?.id ?? DateTime.now().millisecondsSinceEpoch,
                   title: title,
                   startHour: startHour,
+                  startMinute: startMinute,
+                  startSecond: startSecond,
                   endHour: endHour,
+                  endMinute: endMinute,
+                  endSecond: endSecond,
                   selectedBodyAreas: selectedAreas,
                   restStartHour: restStartHour,
+                  restStartMinute: restStartMinute,
+                  restStartSecond: restStartSecond,
                   restEndHour: restEndHour,
+                  restEndMinute: restEndMinute,
+                  restEndSecond: restEndSecond,
                 );
 
                 if (reminder == null) {
@@ -745,6 +590,23 @@ class _ClockScreenState extends State<ClockScreen> {
     );
   }
 
+  Widget _buildTimeDropdown(String label, int value, int maxValue, Function(int) onChanged) {
+    return DropdownButtonFormField<int>(
+      value: value,
+      decoration: InputDecoration(
+        labelText: label,
+        border: OutlineInputBorder(),
+        contentPadding: EdgeInsets.symmetric(horizontal: 8, vertical: 8),
+      ),
+      items: List.generate(maxValue, (i) => DropdownMenuItem(
+        value: i,
+        child: Text(i.toString().padLeft(2, '0')),
+      )),
+      onChanged: (newValue) => onChanged(newValue!),
+      isExpanded: true,
+    );
+  }
+
   void _deleteReminder(int index) {
     Get.dialog(
       AlertDialog(
@@ -759,7 +621,12 @@ class _ClockScreenState extends State<ClockScreen> {
             onPressed: () {
               controller.deleteReminder(index);
               Get.back();
-              Get.snackbar('🗑️ ลบแล้ว', 'ลบการแจ้งเตือนเรียบร้อย');
+              Get.snackbar(
+                '🗑️ ลบแล้ว', 
+                'ลบการแจ้งเตือนเรียบร้อย',
+                backgroundColor: Colors.red.withOpacity(0.2),
+                colorText: Colors.white,
+              );
             },
             style: ElevatedButton.styleFrom(backgroundColor: Colors.red),
             child: Text('ลบ'),
@@ -789,7 +656,7 @@ class _ClockScreenState extends State<ClockScreen> {
 
     Get.snackbar(
       '⏰ เปิดใช้งานแล้ว!',
-      'แจ้งเตือน ${reminder.startHour}:00-${reminder.endHour}:00 สำหรับ $bodyDescription (พัก ${reminder.restStartHour}:00-${reminder.restEndHour}:00)',
+      'แจ้งเตือน ${reminder.startTimeFormatted}-${reminder.endTimeFormatted} สำหรับ $bodyDescription (พัก ${reminder.restStartTimeFormatted}-${reminder.restEndTimeFormatted})',
       backgroundColor: Colors.green.withOpacity(0.2),
       colorText: Colors.white,
       duration: Duration(seconds: 4),
