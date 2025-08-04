@@ -116,18 +116,49 @@ class _ClockScreenState extends State<ClockScreen> {
             // Test Button with enhanced functionality
             Container(
               margin: EdgeInsets.all(16),
-              child: ElevatedButton.icon(
-                onPressed: () => _testNotificationWithNavigation(),
-                icon: Icon(Icons.bug_report),
-                label: Text('Test การแจ้งเตือน → TodoList'),
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: Colors.orange,
-                  foregroundColor: Colors.white,
-                  padding: EdgeInsets.symmetric(horizontal: 24, vertical: 12),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(12),
+              child: Column(
+                children: [
+                  // Main Test Button
+                  SizedBox(
+                    width: double.infinity,
+                    child: ElevatedButton.icon(
+                      onPressed: () => _testNotificationWithNavigation(),
+                      icon: Icon(Icons.bug_report),
+                      label: Text('Test การแจ้งเตือนตาม Logic'),
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: Colors.orange,
+                        foregroundColor: Colors.white,
+                        padding: EdgeInsets.symmetric(horizontal: 24, vertical: 16),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                      ),
+                    ),
                   ),
-                ),
+                  
+                  SizedBox(height: 8),
+                  
+                  // Settings Info Button
+                  SizedBox(
+                    width: double.infinity,
+                    child: OutlinedButton.icon(
+                      onPressed: () => _showCurrentSettings(),
+                      icon: Icon(Icons.info_outline, size: 18),
+                      label: Text(
+                        'ดูการตั้งค่าปัจจุบัน',
+                        style: TextStyle(fontSize: 14),
+                      ),
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: Colors.white70,
+                        side: BorderSide(color: Colors.white30),
+                        padding: EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
               ),
             ),
 
@@ -191,7 +222,7 @@ class _ClockScreenState extends State<ClockScreen> {
             Padding(
               padding: EdgeInsets.all(16),
               child: Text(
-                '+ เพิ่มแจ้งเตือน • 📋 TodoList • 🧪 Test → TodoList',
+                '+ เพิ่มแจ้งเตือน • 📋 TodoList • 🧪 Test Logic • ℹ️ ดูการตั้งค่า',
                 textAlign: TextAlign.center,
                 style: TextStyle(
                   color: Colors.grey.shade500,
@@ -306,31 +337,182 @@ class _ClockScreenState extends State<ClockScreen> {
     );
   }
 
-  // Enhanced test notification with proper navigation
+  // Enhanced test notification with real logic validation
   void _testNotificationWithNavigation() async {
-    // Show immediate notification
-    await LocalNotifications.showSimpleNotification(
-      title: '🧪 Test การแจ้งเตือน',
-      body: 'ถึงเวลาออกกำลังกายแล้ว! กดเพื่อเข้าสู่ TodoList',
-      payload: 'test_exercise', // This will trigger navigation to TodoList
-    );
+    DateTime now = DateTime.now();
     
-    // Show snackbar confirmation
-    Get.snackbar(
-      '🧪 ส่งการแจ้งเตือนแล้ว!',
-      'ลองกดที่การแจ้งเตือนที่ปรากฏ → จะไป TodoList อัตโนมัติ',
-      backgroundColor: Colors.orange.withOpacity(0.2),
-      colorText: Colors.white,
-      icon: Icon(Icons.notifications_active, color: Colors.orange),
-      duration: Duration(seconds: 4),
-      mainButton: TextButton(
-        onPressed: () {
-          // Manual navigation to TodoList for immediate testing
-          Get.to(() => todo.TodoListScreen(
-            selectedBodyAreas: [bodyAreas[2], bodyAreas[3]], // คอ, บ่าไหล่
-          ));
-        },
-        child: Text('ไป TodoList', style: TextStyle(color: Colors.orange)),
+    // หา reminder ที่เปิดใช้งาน
+    List<ReminderItem> activeReminders = controller.reminders.where((r) => r.isActive).toList();
+    
+    if (activeReminders.isEmpty) {
+      Get.snackbar(
+        '❌ ไม่สามารถ Test ได้',
+        'ไม่มีการแจ้งเตือนที่เปิดใช้งาน\nกรุณาสร้างและเปิดใช้งานการแจ้งเตือนก่อน',
+        backgroundColor: Colors.red.withOpacity(0.2),
+        colorText: Colors.white,
+        icon: Icon(Icons.warning, color: Colors.red),
+        duration: Duration(seconds: 4),
+      );
+      return;
+    }
+
+    // เช็ค logic สำหรับแต่ละ reminder ที่เปิดใช้งาน
+    bool shouldNotify = false;
+    String notificationReason = '';
+    ReminderItem? validReminder;
+    
+    for (ReminderItem reminder in activeReminders) {
+      String checkResult = _checkNotificationCondition(reminder, now);
+      
+      if (checkResult == 'SHOULD_NOTIFY') {
+        shouldNotify = true;
+        validReminder = reminder;
+        break;
+      } else {
+        notificationReason = checkResult;
+      }
+    }
+
+    if (shouldNotify && validReminder != null) {
+      // ส่งการแจ้งเตือนจำลอง
+      String bodyDescription = validReminder.selectedBodyAreas.map((area) => '${area.icon} ${area.title}').join(', ');
+      String payload = 'exercise_${validReminder.selectedBodyAreas.map((a) => a.id).join('_')}';
+      
+      await LocalNotifications.showSimpleNotification(
+        title: '🧪 Test: ${validReminder.title}',
+        body: 'ถึงเวลาออกกำลังกาย! $bodyDescription - เวลา ${now.hour.toString().padLeft(2, '0')}:${now.minute.toString().padLeft(2, '0')} น.',
+        payload: payload,
+      );
+      
+      Get.snackbar(
+        '✅ Test สำเร็จ!',
+        'เงื่อนไขผ่าน! ส่งการแจ้งเตือนแล้ว\n'
+        'เวลา: ${now.hour.toString().padLeft(2, '0')}:${now.minute.toString().padLeft(2, '0')} น.\n'
+        'สำหรับ: $bodyDescription\n'
+        'กดการแจ้งเตือนเพื่อไป TodoList',
+        backgroundColor: Colors.green.withOpacity(0.2),
+        colorText: Colors.white,
+        icon: Icon(Icons.notifications_active, color: Colors.green),
+        duration: Duration(seconds: 5),
+        mainButton: TextButton(
+          onPressed: () {
+            Get.to(() => todo.TodoListScreen(
+              selectedBodyAreas: validReminder!.selectedBodyAreas,
+            ));
+          },
+          child: Text('ไป TodoList', style: TextStyle(color: Colors.green)),
+        ),
+      );
+    } else {
+      // แสดงเหตุผลว่าทำไมไม่ส่งการแจ้งเตือน
+      Get.snackbar(
+        '⚠️ Test: ไม่ส่งการแจ้งเตือน',
+        'เหตุผล: $notificationReason\n'
+        'เวลาปัจจุบัน: ${now.hour.toString().padLeft(2, '0')}:${now.minute.toString().padLeft(2, '0')} น.',
+        backgroundColor: Colors.orange.withOpacity(0.2),
+        colorText: Colors.white,
+        icon: Icon(Icons.info, color: Colors.orange),
+        duration: Duration(seconds: 4),
+      );
+    }
+  }
+
+  // ตรวจสอบเงื่อนไขการแจ้งเตือนตาม logic จริง
+  String _checkNotificationCondition(ReminderItem reminder, DateTime now) {
+    int currentHour = now.hour;
+    int currentMinute = now.minute;
+    int currentSecond = now.second;
+    
+    // แปลงเวลาเป็นวินาทีเพื่อเปรียบเทียบ
+    int currentTotalSeconds = currentHour * 3600 + currentMinute * 60 + currentSecond;
+    int startTotalSeconds = reminder.startHour * 3600 + reminder.startMinute * 60 + reminder.startSecond;
+    int endTotalSeconds = reminder.endHour * 3600 + reminder.endMinute * 60 + reminder.endSecond;
+    int restStartTotalSeconds = reminder.restStartHour * 3600 + reminder.restStartMinute * 60 + reminder.restStartSecond;
+    int restEndTotalSeconds = reminder.restEndHour * 3600 + reminder.restEndMinute * 60 + reminder.restEndSecond;
+    
+    // เช็คว่าอยู่ในช่วงเวลาทำงานหรือไม่
+    bool isInWorkingHours;
+    if (startTotalSeconds <= endTotalSeconds) {
+      isInWorkingHours = currentTotalSeconds >= startTotalSeconds && currentTotalSeconds <= endTotalSeconds;
+    } else {
+      // กรณีข้ามคืน
+      isInWorkingHours = currentTotalSeconds >= startTotalSeconds || currentTotalSeconds <= endTotalSeconds;
+    }
+    
+    if (!isInWorkingHours) {
+      return 'นอกเวลาทำงาน (${reminder.startTimeFormatted}-${reminder.endTimeFormatted})';
+    }
+    
+    // เช็คว่าอยู่ในช่วงเวลาพักหรือไม่
+    bool isInRestPeriod;
+    if (restStartTotalSeconds <= restEndTotalSeconds) {
+      isInRestPeriod = currentTotalSeconds >= restStartTotalSeconds && currentTotalSeconds <= restEndTotalSeconds;
+    } else {
+      // กรณีข้ามคืน
+      isInRestPeriod = currentTotalSeconds >= restStartTotalSeconds || currentTotalSeconds <= restEndTotalSeconds;
+    }
+    
+    if (isInRestPeriod) {
+      return 'เวลาพัก (${reminder.restStartTimeFormatted}-${reminder.restEndTimeFormatted})';
+    }
+    
+    // เช็คว่าถึงเวลาแจ้งเตือนแล้วหรือไม่ (ทุกชั่วโมงเต็ม)
+    // สำหรับ Test เราจะถือว่าทุกนาทีสามารถแจ้งเตือนได้ (จำลองว่าถึงเวลาแล้ว)
+    return 'SHOULD_NOTIFY';
+  }
+
+  // Helper method สำหรับแสดงรายละเอียดการตั้งค่าปัจจุบัน
+  void _showCurrentSettings() {
+    List<ReminderItem> activeReminders = controller.reminders.where((r) => r.isActive).toList();
+    DateTime now = DateTime.now();
+    
+    if (activeReminders.isEmpty) {
+      Get.dialog(
+        AlertDialog(
+          title: Text('ไม่มีการแจ้งเตือน'),
+          content: Text('ไม่มีการแจ้งเตือนที่เปิดใช้งาน\nกรุณาสร้างการแจ้งเตือนใหม่'),
+          actions: [
+            TextButton(
+              onPressed: () => Get.back(),
+              child: Text('ตกลง'),
+            ),
+          ],
+        ),
+      );
+      return;
+    }
+
+    String settingsInfo = '';
+    for (int i = 0; i < activeReminders.length; i++) {
+      ReminderItem reminder = activeReminders[i];
+      String conditionResult = _checkNotificationCondition(reminder, now);
+      String status = conditionResult == 'SHOULD_NOTIFY' ? '✅ จะแจ้งเตือน' : '❌ ไม่แจ้งเตือน: $conditionResult';
+      
+      settingsInfo += '${i + 1}. ${reminder.title}\n';
+      settingsInfo += '   เวลาทำงาน: ${reminder.startTimeFormatted}-${reminder.endTimeFormatted}\n';
+      settingsInfo += '   เวลาพัก: ${reminder.restStartTimeFormatted}-${reminder.restEndTimeFormatted}\n';
+      settingsInfo += '   สถานะ: $status\n\n';
+    }
+
+    Get.dialog(
+      AlertDialog(
+        title: Text('การตั้งค่าปัจจุบัน'),
+        content: SingleChildScrollView(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text('เวลาปัจจุบัน: ${now.hour.toString().padLeft(2, '0')}:${now.minute.toString().padLeft(2, '0')}:${now.second.toString().padLeft(2, '0')}\n'),
+              Text(settingsInfo),
+            ],
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Get.back(),
+            child: Text('ปิด'),
+          ),
+        ],
       ),
     );
   }
