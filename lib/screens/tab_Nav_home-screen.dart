@@ -1,7 +1,7 @@
 // lib/screens/home-screen.dart
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
-import 'package:noti/screens/time_screen.dart';
+import 'package:noti/screens/clock_screen.dart';
 import '../controller/navigation_controller.dart';
 import 'tips_screen.dart';
 import 'exercises_screen.dart';
@@ -19,7 +19,7 @@ class _HomeScreenState extends State<HomeScreen> {
 
   // รายการ screens ที่จะแสดง
   final List<Widget> screens = [
-    const TimeScreen(), // เนื้อหาของหน้า Home
+    const ClockScreen(), // เนื้อหาของหน้า Home
     const TipsScreen(),
     const ExercisesScreen(),
     const Userscreen(),
