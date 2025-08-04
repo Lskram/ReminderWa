@@ -236,7 +236,7 @@ class _TipDetailScreenState extends State<TipDetailScreen> {
                             ),
                           );
                         })
-                        .toList(),
+                        ,
 
                     SizedBox(height: 20),
 

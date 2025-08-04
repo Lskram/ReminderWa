@@ -1,6 +1,10 @@
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:timezone/timezone.dart' as tz;
 import 'package:timezone/data/latest.dart' as tz;
+import 'package:get/get.dart';
+import 'package:noti/screens/todolist_screen.dart' as todo;
+import 'package:noti/model/presets_ex_models.dart';
+import 'dart:core';
 
 class LocalNotifications {
   // สร้าง static instance เพื่อให้เข้าถึงได้จากทุก method
@@ -47,8 +51,40 @@ class LocalNotifications {
     final String? payload = notificationResponse.payload;
     if (payload != null) {
       // Handle navigation based on payload
-      // You can add navigation logic here if needed
+      if (payload.startsWith('exercise_') || payload == 'test_exercise') {
+        // Navigate to TodoList with selected body areas
+        try {
+          Get.to(() => todo.TodoListScreen(selectedBodyAreas: _getBodyAreasFromPayload(payload)));
+        } catch (e) {
+          // Navigation failed, ignore silently
+        }
+      }
     }
+  }
+
+  static List<BodyArea> _getBodyAreasFromPayload(String payload) {
+    if (payload == 'test_exercise') {
+      return [bodyAreas[2], bodyAreas[3]]; // คอ, บ่าไหล่ สำหรับ test
+    }
+    
+    if (payload.startsWith('exercise_')) {
+      String idsString = payload.replaceFirst('exercise_', '');
+      List<String> ids = idsString.split('_');
+      List<BodyArea> areas = [];
+      
+      for (String idStr in ids) {
+        try {
+          int id = int.parse(idStr);
+          BodyArea? area = bodyAreas.firstWhereOrNull((a) => a.id == id);
+          if (area != null) areas.add(area);
+        } catch (e) {
+          // Ignore invalid IDs
+        }
+      }
+      return areas;
+    }
+    
+    return [];
   }
 
   // Request permissions (especially for iOS)
@@ -194,7 +230,7 @@ class LocalNotifications {
       final now = tz.TZDateTime.now(tz.local);
       var scheduledDate = tz.TZDateTime(tz.local, now.year, now.month, now.day, hour);
       if (scheduledDate.isBefore(now)) {
-        scheduledDate = scheduledDate.add(const Duration(days: 1));
+        scheduledDate = scheduledDate.add(Duration(days: 1));
       }
       return scheduledDate;
     } catch (e) {
@@ -202,7 +238,7 @@ class LocalNotifications {
       final now = tz.TZDateTime.now(tz.UTC);
       var scheduledDate = tz.TZDateTime(tz.UTC, now.year, now.month, now.day, hour);
       if (scheduledDate.isBefore(now)) {
-        scheduledDate = scheduledDate.add(const Duration(days: 1));
+        scheduledDate = scheduledDate.add(Duration(days: 1));
       }
       return scheduledDate;
     }

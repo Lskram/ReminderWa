@@ -8,7 +8,7 @@ class Userscreen extends StatelessWidget {
   Widget build(BuildContext context) {
     return SafeArea(
       child: SingleChildScrollView(
-        child: Container(
+        child: SizedBox(
           height:
               MediaQuery.of(context).size.height -
               MediaQuery.of(context).padding.top -

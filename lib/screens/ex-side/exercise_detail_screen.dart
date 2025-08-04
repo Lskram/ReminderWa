@@ -190,7 +190,7 @@ class _ExerciseDetailScreenState extends State<ExerciseDetailScreen> {
                           ),
                         ),
                       )
-                      .toList(),
+                      ,
 
                   SizedBox(height: 24),
 
@@ -283,7 +283,7 @@ class _ExerciseDetailScreenState extends State<ExerciseDetailScreen> {
                         ),
                       ),
                     );
-                  }).toList(),
+                  }),
 
                   SizedBox(height: 32),
                 ],

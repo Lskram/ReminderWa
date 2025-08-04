@@ -1,838 +1,766 @@
 import 'package:flutter/material.dart';
-import 'package:get/get.dart';
+import 'package:noti/model/presets_ex_models.dart';
 
 class TodoListScreen extends StatefulWidget {
-  const TodoListScreen({super.key});
+  final List<BodyArea>? selectedBodyAreas;
+  
+  const TodoListScreen({
+    super.key,
+    this.selectedBodyAreas,
+  });
 
   @override
   State<TodoListScreen> createState() => _TodoListScreenState();
 }
 
 class _TodoListScreenState extends State<TodoListScreen> {
-  List<TodoItem> todoItems = [
-    TodoItem(id: 1, title: 'วิ่งเหยาะ 30 นาที', category: 'Cardio', isCompleted: false, time: '06:00'),
-    TodoItem(id: 2, title: 'ดื่มน้ำ 2 แก้ว', category: 'Health', isCompleted: true, time: '07:00'),
-    TodoItem(id: 3, title: 'ยืดเส้น 10 นาที', category: 'Stretching', isCompleted: false, time: '08:00'),
-    TodoItem(id: 4, title: 'ผลักดัน 20 ครั้ง', category: 'Strength', isCompleted: false, time: '09:00'),
-    TodoItem(id: 5, title: 'สควอท 30 ครั้ง', category: 'Strength', isCompleted: true, time: '10:00'),
-    TodoItem(id: 6, title: 'เดิน 5,000 ก้าว', category: 'Cardio', isCompleted: false, time: '11:00'),
-    TodoItem(id: 7, title: 'กินอาหารกลางวัน', category: 'Health', isCompleted: false, time: '12:00'),
-    TodoItem(id: 8, title: 'พักผ่อน 15 นาที', category: 'Rest', isCompleted: false, time: '13:00'),
-    TodoItem(id: 9, title: 'ยกน้ำหนัก 15 นาที', category: 'Strength', isCompleted: false, time: '14:00'),
-    TodoItem(id: 10, title: 'โยคะ 20 นาที', category: 'Stretching', isCompleted: false, time: '15:00'),
-  ];
+  List<TodoItem> todoItems = [];
+  String currentFilter = 'All';
+  final TextEditingController _textController = TextEditingController();
+
+  @override
+  void initState() {
+    super.initState();
+    // Initialize with exercises based on selected body areas or default exercises
+    _initializeTodoItems();
+  }
+
+  void _initializeTodoItems() {
+    if (widget.selectedBodyAreas != null && widget.selectedBodyAreas!.isNotEmpty) {
+      // Create exercises based on selected body areas
+      for (BodyArea bodyArea in widget.selectedBodyAreas!) {
+        // Add exercises for this body area
+        for (int i = 0; i < bodyArea.exercises.length; i++) {
+          String exercise = bodyArea.exercises[i];
+          todoItems.add(TodoItem(
+            id: '${bodyArea.id}_$i',
+            title: '${bodyArea.icon} ${bodyArea.title}',
+            description: exercise,
+            duration: _estimateDuration(exercise),
+            isCompleted: false,
+            priority: _getPriorityFromBodyArea(bodyArea),
+            bodyAreaName: bodyArea.title,
+            symptom: bodyArea.symptom,
+          ));
+        }
+      }
+    } else {
+      // Default sample exercises from your data
+      todoItems = [
+        TodoItem(
+          id: '1',
+          title: '🦴 คอ',
+          description: 'ก้มคางแตะอก > เงยหน้า > หันซ้าย > หันขวา ช้า ๆ',
+          duration: '2 นาที',
+          isCompleted: false,
+          priority: Priority.high,
+          bodyAreaName: 'คอ',
+          symptom: 'ปวดตึง เคลื่อนไหวยาก',
+        ),
+        TodoItem(
+          id: '2',
+          title: '🧍‍♀️ บ่าและไหล่',
+          description: 'ยกไหล่ทั้งสองขึ้นให้สูงสุด แล้วปล่อยลง ทำ 10 ครั้ง',
+          duration: '3 นาที',
+          isCompleted: false,
+          priority: Priority.medium,
+          bodyAreaName: 'บ่าและไหล่',
+          symptom: 'ตึง เมื่อย',
+        ),
+        TodoItem(
+          id: '3',
+          title: '✋ ข้อมือ/มือ/นิ้ว',
+          description: 'กางนิ้วให้สุด > กำหมัดแน่น > คลาย ทำ 10 รอบ',
+          duration: '2 นาที',
+          isCompleted: false,
+          priority: Priority.low,
+          bodyAreaName: 'ข้อมือ/มือ/นิ้ว',
+          symptom: 'ปวด, ตึง, ชา',
+        ),
+      ];
+    }
+  }
+
+  String _estimateDuration(String exercise) {
+    // Simple duration estimation based on exercise content
+    if (exercise.contains('10 ครั้ง') || exercise.contains('10 รอบ')) {
+      return '2-3 นาที';
+    } else if (exercise.contains('5 ครั้ง') || exercise.contains('5 รอบ')) {
+      return '1-2 นาที';
+    } else if (exercise.contains('15 วิ') || exercise.contains('30 วินาที')) {
+      return '1 นาที';
+    } else {
+      return '2 นาที';
+    }
+  }
+
+  Priority _getPriorityFromBodyArea(BodyArea bodyArea) {
+    // Assign priority based on body area
+    if (bodyArea.title.contains('คอ') || bodyArea.title.contains('หลัง')) {
+      return Priority.high;
+    } else if (bodyArea.title.contains('บ่า') || bodyArea.title.contains('ไหล่') || bodyArea.title.contains('ตา')) {
+      return Priority.medium;
+    }
+    return Priority.low;
+  }
 
   @override
   Widget build(BuildContext context) {
-    int completedCount = todoItems.where((item) => item.isCompleted).length;
-    double progress = completedCount / todoItems.length;
-
     return Scaffold(
-      backgroundColor: Colors.grey.shade50,
+      backgroundColor: Colors.grey[100],
       appBar: AppBar(
-        backgroundColor: Colors.white,
-        elevation: 0,
-        leading: IconButton(
-          icon: Icon(Icons.arrow_back, color: Colors.black87),
-          onPressed: () => Get.back(),
-        ),
         title: Text(
-          'รายการออกกำลังกาย',
-          style: TextStyle(
+          widget.selectedBodyAreas != null && widget.selectedBodyAreas!.isNotEmpty
+              ? 'แผนออกกำลังกาย'
+              : 'รายการออกกำลังกาย',
+          style: const TextStyle(
             color: Colors.black87,
-            fontSize: 20,
-            fontWeight: FontWeight.w600,
+            fontWeight: FontWeight.bold,
           ),
         ),
+        backgroundColor: Colors.white,
+        elevation: 0,
+        iconTheme: const IconThemeData(color: Colors.black87),
         actions: [
           IconButton(
-            onPressed: () => _showFilterDialog(),
-            icon: Icon(Icons.filter_list, color: Colors.black87),
+            icon: const Icon(Icons.filter_list, color: Colors.black87),
+            onPressed: _showFilterDialog,
+          ),
+          PopupMenuButton<String>(
+            icon: const Icon(Icons.more_vert, color: Colors.black87),
+            onSelected: (String value) {
+              switch (value) {
+                case 'clear_completed':
+                  _clearCompletedTasks();
+                  break;
+                case 'clear_all':
+                  _clearAllTasks();
+                  break;
+                case 'mark_all_completed':
+                  _markAllCompleted();
+                  break;
+              }
+            },
+            itemBuilder: (BuildContext context) => [
+              const PopupMenuItem(
+                value: 'mark_all_completed',
+                child: Text('ทำเครื่องหมายทั้งหมดเสร็จ'),
+              ),
+              const PopupMenuItem(
+                value: 'clear_completed',
+                child: Text('ลบรายการที่เสร็จแล้ว'),
+              ),
+              const PopupMenuItem(
+                value: 'clear_all',
+                child: Text('ลบทั้งหมด'),
+              ),
+            ],
           ),
         ],
       ),
-      body: SafeArea(
-        child: Column(
-          children: [
-            // Progress Header
+      body: Column(
+        children: [
+          // Selected Body Areas Info (if any)
+          if (widget.selectedBodyAreas != null && widget.selectedBodyAreas!.isNotEmpty)
             Container(
-              margin: EdgeInsets.all(16),
-              padding: EdgeInsets.all(20),
+              margin: const EdgeInsets.all(16),
+              padding: const EdgeInsets.all(16),
               decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  colors: [Colors.blue.shade400, Colors.blue.shade600],
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                ),
-                borderRadius: BorderRadius.circular(16),
-                boxShadow: [
-                  BoxShadow(
-                    color: Colors.blue.withOpacity(0.3),
-                    blurRadius: 8,
-                    offset: Offset(0, 4),
-                  ),
-                ],
+                color: Colors.blue.shade50,
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: Colors.blue.shade200),
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  const Row(
                     children: [
-                      Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            'ความคืบหน้าวันนี้',
-                            style: TextStyle(
-                              color: Colors.white,
-                              fontSize: 18,
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
-                          SizedBox(height: 4),
-                          Text(
-                            '$completedCount จาก ${todoItems.length} กิจกรรม',
-                            style: TextStyle(
-                              color: Colors.white.withOpacity(0.9),
-                              fontSize: 14,
-                            ),
-                          ),
-                        ],
-                      ),
-                      Container(
-                        padding: EdgeInsets.all(12),
-                        decoration: BoxDecoration(
-                          color: Colors.white.withOpacity(0.2),
-                          shape: BoxShape.circle,
-                        ),
-                        child: Icon(
-                          Icons.fitness_center,
-                          color: Colors.white,
-                          size: 32,
-                        ),
-                      ),
-                    ],
-                  ),
-                  SizedBox(height: 16),
-                  ClipRRect(
-                    borderRadius: BorderRadius.circular(8),
-                    child: LinearProgressIndicator(
-                      value: progress,
-                      backgroundColor: Colors.white.withOpacity(0.3),
-                      valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
-                      minHeight: 8,
-                    ),
-                  ),
-                  SizedBox(height: 8),
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
+                      Icon(Icons.info_outline, color: Colors.blue, size: 20),
+                      SizedBox(width: 8),
                       Text(
-                        '${(progress * 100).toInt()}% เสร็จสมบูรณ์',
+                        'ส่วนที่ต้องดูแล',
                         style: TextStyle(
-                          color: Colors.white.withOpacity(0.9),
-                          fontSize: 12,
-                          fontWeight: FontWeight.w500,
-                        ),
-                      ),
-                      Text(
-                        '🔥 ${completedCount * 10} แต้ม',
-                        style: TextStyle(
-                          color: Colors.white,
-                          fontSize: 12,
+                          fontSize: 16,
                           fontWeight: FontWeight.w600,
+                          color: Colors.black87,
                         ),
                       ),
                     ],
                   ),
-                ],
-              ),
-            ),
-
-            // Stats Row
-            Container(
-              margin: EdgeInsets.symmetric(horizontal: 16),
-              child: Row(
-                children: [
-                  _buildStatCard('Cardio', _getCountByCategory('Cardio'), Colors.orange),
-                  SizedBox(width: 8),
-                  _buildStatCard('Strength', _getCountByCategory('Strength'), Colors.red),
-                  SizedBox(width: 8),
-                  _buildStatCard('Health', _getCountByCategory('Health'), Colors.blue),
-                  SizedBox(width: 8),
-                  _buildStatCard('Rest', _getCountByCategory('Rest'), Colors.green),
-                ],
-              ),
-            ),
-
-            SizedBox(height: 16),
-
-            // Todo List
-            Expanded(
-              child: ListView.builder(
-                padding: EdgeInsets.symmetric(horizontal: 16),
-                itemCount: todoItems.length,
-                itemBuilder: (context, index) {
-                  final item = todoItems[index];
-                  return _buildTodoItem(item, index);
-                },
-              ),
-            ),
-
-            // Bottom Action Bar
-            Container(
-              padding: EdgeInsets.all(16),
-              decoration: BoxDecoration(
-                color: Colors.white,
-                boxShadow: [
-                  BoxShadow(
-                    color: Colors.black.withOpacity(0.05),
-                    blurRadius: 4,
-                    offset: Offset(0, -2),
+                  const SizedBox(height: 8),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 4,
+                    children: widget.selectedBodyAreas!.map((area) {
+                      return Chip(
+                        avatar: Text(area.icon, style: const TextStyle(fontSize: 16)),
+                        label: Text(area.title),
+                        backgroundColor: Colors.blue.shade100,
+                        labelStyle: const TextStyle(fontSize: 12),
+                      );
+                    }).toList(),
                   ),
                 ],
               ),
+            ),
+
+          // Stats Container
+          Container(
+            margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+            padding: const EdgeInsets.all(16),
+            decoration: BoxDecoration(
+              gradient: const LinearGradient(
+                colors: [Colors.green, Colors.teal],
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+              ),
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceAround,
+              children: [
+                _buildStatItem('ทั้งหมด', todoItems.length, Icons.list, Colors.white),
+                _buildStatItem('เสร็จ', _getCompletedCount(), Icons.check_circle, Colors.white),
+                _buildStatItem('ค้าง', _getPendingCount(), Icons.schedule, Colors.white),
+              ],
+            ),
+          ),
+
+          // Filter Chips
+          Container(
+            margin: const EdgeInsets.symmetric(horizontal: 16),
+            child: SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
               child: Row(
                 children: [
-                  Expanded(
-                    child: ElevatedButton.icon(
-                      onPressed: () => _showAddTaskDialog(),
-                      icon: Icon(Icons.add, size: 20),
-                      label: Text(
-                        'เพิ่มกิจกรรม',
-                        style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
-                      ),
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: Colors.green,
-                        foregroundColor: Colors.white,
-                        padding: EdgeInsets.symmetric(vertical: 12),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(25),
+                  _buildFilterChip('ทั้งหมด', 'All'),
+                  _buildFilterChip('ค้าง', 'Pending'),
+                  _buildFilterChip('เสร็จแล้ว', 'Completed'),
+                  _buildFilterChip('สำคัญมาก', 'High Priority'),
+                  _buildFilterChip('สำคัญ', 'Medium Priority'),
+                  _buildFilterChip('ทั่วไป', 'Low Priority'),
+                ],
+              ),
+            ),
+          ),
+
+          const SizedBox(height: 16),
+
+          // Todo List
+          Expanded(
+            child: _getFilteredItems().isEmpty
+                ? Center(
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Icon(
+                          Icons.fitness_center,
+                          size: 64,
+                          color: Colors.grey[400],
                         ),
-                      ),
+                        const SizedBox(height: 16),
+                        Text(
+                          currentFilter == 'All' ? 'ไม่มีรายการออกกำลังกาย' : 'ไม่พบรายการในหมวดนี้',
+                          style: TextStyle(
+                            fontSize: 18,
+                            color: Colors.grey[600],
+                          ),
+                        ),
+                        const SizedBox(height: 8),
+                        Text(
+                          'เพิ่มรายการใหม่ด้วยปุ่ม + ด้านล่าง',
+                          style: TextStyle(
+                            fontSize: 14,
+                            color: Colors.grey[500],
+                          ),
+                        ),
+                      ],
                     ),
+                  )
+                : ListView.builder(
+                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                    itemCount: _getFilteredItems().length,
+                    itemBuilder: (context, index) {
+                      final item = _getFilteredItems()[index];
+                      return _buildTodoItem(item, index);
+                    },
                   ),
-                  SizedBox(width: 12),
-                  ElevatedButton.icon(
-                    onPressed: () => _clearCompletedTasks(),
-                    icon: Icon(Icons.clear_all, size: 20),
-                    label: Text('ล้างเสร็จแล้ว'),
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: Colors.grey.shade600,
-                      foregroundColor: Colors.white,
-                      padding: EdgeInsets.symmetric(vertical: 12, horizontal: 16),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(25),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ],
-        ),
+          ),
+        ],
+      ),
+      floatingActionButton: FloatingActionButton(
+        onPressed: _showAddTaskDialog,
+        backgroundColor: Colors.green,
+        child: const Icon(Icons.add, color: Colors.white),
       ),
     );
   }
 
-  Widget _buildStatCard(String title, String count, Color color) {
-    return Expanded(
-      child: Container(
-        padding: EdgeInsets.symmetric(vertical: 12, horizontal: 8),
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(12),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withOpacity(0.05),
-              blurRadius: 4,
-              offset: Offset(0, 2),
-            ),
-          ],
+  Widget _buildStatItem(String label, int count, IconData icon, Color color) {
+    return Column(
+      children: [
+        Icon(icon, color: color, size: 24),
+        const SizedBox(height: 8),
+        Text(
+          count.toString(),
+          style: TextStyle(
+            fontSize: 20,
+            fontWeight: FontWeight.bold,
+            color: color,
+          ),
         ),
-        child: Column(
-          children: [
-            Text(
-              title,
-              style: TextStyle(
-                fontSize: 11,
-                fontWeight: FontWeight.w500,
-                color: color,
-              ),
-            ),
-            SizedBox(height: 4),
-            Text(
-              count,
-              style: TextStyle(
-                fontSize: 16,
-                fontWeight: FontWeight.w700,
-                color: Colors.black87,
-              ),
-            ),
-          ],
+        Text(
+          label,
+          style: TextStyle(
+            fontSize: 12,
+            color: color,
+          ),
         ),
-      ),
+      ],
     );
   }
 
-  String _getCountByCategory(String category) {
-    int total = todoItems.where((item) => item.category == category).length;
-    int completed = todoItems.where((item) => item.category == category && item.isCompleted).length;
-    return '$completed/$total';
+  Widget _buildFilterChip(String label, String filterValue) {
+    final isSelected = currentFilter == filterValue;
+    return Container(
+      margin: const EdgeInsets.only(right: 8),
+      child: FilterChip(
+        label: Text(label),
+        selected: isSelected,
+        onSelected: (selected) {
+          setState(() {
+            currentFilter = filterValue;
+          });
+        },
+        selectedColor: Colors.green,
+        backgroundColor: Colors.grey[200],
+        labelStyle: TextStyle(
+          color: isSelected ? Colors.white : Colors.black87,
+          fontSize: 12,
+        ),
+      ),
+    );
   }
 
   Widget _buildTodoItem(TodoItem item, int index) {
     return Container(
-      margin: EdgeInsets.only(bottom: 12),
+      margin: const EdgeInsets.only(bottom: 12),
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(12),
-        border: item.isCompleted ? Border.all(color: Colors.green.withOpacity(0.3), width: 1) : null,
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.05),
+            color: Colors.grey.withOpacity(0.1),
+            spreadRadius: 1,
             blurRadius: 4,
-            offset: Offset(0, 2),
+            offset: const Offset(0, 2),
           ),
         ],
       ),
-      child: ListTile(
-        contentPadding: EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-        leading: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Container(
-              padding: EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-              decoration: BoxDecoration(
-                color: _getCategoryColor(item.category).withOpacity(0.1),
-                borderRadius: BorderRadius.circular(12),
-              ),
-              child: Text(
-                item.time,
-                style: TextStyle(
-                  fontSize: 10,
-                  fontWeight: FontWeight.w600,
-                  color: _getCategoryColor(item.category),
-                ),
-              ),
-            ),
-            SizedBox(width: 12),
-            GestureDetector(
-              onTap: () {
-                setState(() {
-                  todoItems[index].isCompleted = !todoItems[index].isCompleted;
-                });
-                
-                if (todoItems[index].isCompleted) {
-                  Get.snackbar(
-                    '🎉 เยี่ยม!',
-                    'คุณทำ "${item.title}" เสร็จแล้ว (+10 แต้ม)',
-                    backgroundColor: Colors.green.withOpacity(0.1),
-                    colorText: Colors.black87,
-                    icon: Icon(Icons.check_circle, color: Colors.green),
-                    duration: Duration(seconds: 2),
-                  );
-                }
-              },
-              child: Container(
-                width: 24,
-                height: 24,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  border: Border.all(
-                    color: item.isCompleted ? Colors.green : Colors.grey.shade300,
-                    width: 2,
-                  ),
-                  color: item.isCompleted ? Colors.green : Colors.transparent,
-                ),
-                child: item.isCompleted
-                    ? Icon(Icons.check, color: Colors.white, size: 16)
-                    : null,
-              ),
-            ),
-          ],
+      child: ExpansionTile(
+        leading: Checkbox(
+          value: item.isCompleted,
+          onChanged: (value) {
+            setState(() {
+              item.isCompleted = value!;
+            });
+          },
+          activeColor: Colors.green,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(4),
+          ),
         ),
         title: Text(
           item.title,
           style: TextStyle(
-            fontSize: 15,
-            fontWeight: FontWeight.w500,
-            color: item.isCompleted ? Colors.grey.shade500 : Colors.black87,
             decoration: item.isCompleted ? TextDecoration.lineThrough : null,
+            color: item.isCompleted ? Colors.grey : Colors.black87,
+            fontWeight: FontWeight.w600,
+            fontSize: 16,
           ),
         ),
-        subtitle: Container(
-          margin: EdgeInsets.only(top: 8),
-          child: Row(
-            children: [
-              Container(
-                padding: EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                decoration: BoxDecoration(
-                  color: _getCategoryColor(item.category).withOpacity(0.1),
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: Text(
-                  item.category,
-                  style: TextStyle(
-                    fontSize: 11,
-                    fontWeight: FontWeight.w500,
-                    color: _getCategoryColor(item.category),
-                  ),
+        subtitle: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            if (item.symptom.isNotEmpty) ...[
+              const SizedBox(height: 4),
+              Text(
+                'อาการ: ${item.symptom}',
+                style: TextStyle(
+                  color: item.isCompleted ? Colors.grey : Colors.red[600],
+                  fontSize: 12,
+                  fontStyle: FontStyle.italic,
                 ),
               ),
-              if (item.isCompleted) ...[
-                SizedBox(width: 8),
-                Icon(Icons.check_circle, color: Colors.green, size: 16),
-                SizedBox(width: 4),
-                Text(
-                  'เสร็จแล้ว',
-                  style: TextStyle(
-                    fontSize: 11,
-                    color: Colors.green,
-                    fontWeight: FontWeight.w500,
-                  ),
-                ),
-              ],
             ],
-          ),
-        ),
-        trailing: PopupMenuButton<String>(
-          icon: Icon(Icons.more_vert, color: Colors.grey.shade400, size: 20),
-          onSelected: (String value) {
-            if (value == 'edit') {
-              _showEditTaskDialog(item, index);
-            } else if (value == 'delete') {
-              _deleteTask(index);
-            }
-          },
-          itemBuilder: (BuildContext context) => [
-            PopupMenuItem<String>(
-              value: 'edit',
-              child: Row(
-                children: [
-                  Icon(Icons.edit, size: 16, color: Colors.blue),
-                  SizedBox(width: 8),
-                  Text('แก้ไข'),
+            const SizedBox(height: 8),
+            Row(
+              children: [
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                  decoration: BoxDecoration(
+                    color: _getPriorityColor(item.priority).withOpacity(0.1),
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(
+                        Icons.circle,
+                        color: _getPriorityColor(item.priority),
+                        size: 8,
+                      ),
+                      const SizedBox(width: 4),
+                      Text(
+                        _getPriorityText(item.priority),
+                        style: TextStyle(
+                          fontSize: 11,
+                          color: _getPriorityColor(item.priority),
+                          fontWeight: FontWeight.w500,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 8),
+                if (item.duration.isNotEmpty) ...[
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                    decoration: BoxDecoration(
+                      color: Colors.blue.withOpacity(0.1),
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const Icon(Icons.access_time, size: 12, color: Colors.blue),
+                        const SizedBox(width: 4),
+                        Text(
+                          item.duration,
+                          style: const TextStyle(
+                            fontSize: 11,
+                            color: Colors.blue,
+                            fontWeight: FontWeight.w500,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
                 ],
-              ),
-            ),
-            PopupMenuItem<String>(
-              value: 'delete',
-              child: Row(
-                children: [
-                  Icon(Icons.delete, size: 16, color: Colors.red),
-                  SizedBox(width: 8),
-                  Text('ลบ'),
-                ],
-              ),
+              ],
             ),
           ],
         ),
+        trailing: IconButton(
+          icon: const Icon(Icons.delete_outline, color: Colors.red),
+          onPressed: () => _deleteTask(index),
+        ),
+        children: [
+          Padding(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text(
+                  'วิธีการออกกำลังกาย:',
+                  style: TextStyle(
+                    fontWeight: FontWeight.w600,
+                    fontSize: 14,
+                    color: Colors.black87,
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(
+                    color: Colors.green.shade50,
+                    borderRadius: BorderRadius.circular(8),
+                    border: Border.all(color: Colors.green.shade200),
+                  ),
+                  child: Text(
+                    item.description,
+                    style: const TextStyle(
+                      fontSize: 13,
+                      color: Colors.black87,
+                      height: 1.4,
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 12),
+                Row(
+                  children: [
+                    Icon(
+                      item.isCompleted ? Icons.check_circle : Icons.radio_button_unchecked,
+                      color: item.isCompleted ? Colors.green : Colors.grey,
+                      size: 16,
+                    ),
+                    const SizedBox(width: 8),
+                    Text(
+                      item.isCompleted ? 'เสร็จสิ้นแล้ว' : 'ยังไม่เสร็จ',
+                      style: TextStyle(
+                        fontSize: 12,
+                        color: item.isCompleted ? Colors.green : Colors.grey[600],
+                        fontWeight: FontWeight.w500,
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ],
       ),
     );
-  }
-
-  Color _getCategoryColor(String category) {
-    switch (category) {
-      case 'Cardio':
-        return Colors.orange;
-      case 'Strength':
-        return Colors.red;
-      case 'Stretching':
-        return Colors.purple;
-      case 'Health':
-        return Colors.blue;
-      case 'Rest':
-        return Colors.green;
-      default:
-        return Colors.grey;
-    }
   }
 
   void _showAddTaskDialog() {
-    String newTask = '';
-    String selectedCategory = 'Cardio';
-    String selectedTime = '06:00';
+    Priority selectedPriority = Priority.medium;
+    String selectedBodyArea = '';
+    String selectedSymptom = '';
     
-    Get.dialog(
-      AlertDialog(
-        title: Row(
-          children: [
-            Icon(Icons.add_task, color: Colors.green),
-            SizedBox(width: 8),
-            Text('เพิ่มกิจกรรมใหม่'),
-          ],
-        ),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            TextField(
-              onChanged: (value) => newTask = value,
-              decoration: InputDecoration(
-                hintText: 'ชื่อกิจกรรม',
-                prefixIcon: Icon(Icons.fitness_center, size: 20),
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(8),
-                ),
-              ),
-            ),
-            SizedBox(height: 16),
-            Row(
+    showDialog(
+      context: context,
+      builder: (context) => StatefulBuilder(
+        builder: (context, setDialogState) => AlertDialog(
+          title: const Text('เพิ่มรายการออกกำลังกาย'),
+          content: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Expanded(
-                  child: DropdownButtonFormField<String>(
-                    value: selectedCategory,
-                    decoration: InputDecoration(
-                      labelText: 'หมวดหมู่',
-                      prefixIcon: Icon(Icons.category, size: 20),
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(8),
-                      ),
-                    ),
-                    items: ['Cardio', 'Strength', 'Stretching', 'Health', 'Rest']
-                        .map((String category) {
-                      return DropdownMenuItem<String>(
-                        value: category,
-                        child: Text(category),
-                      );
-                    }).toList(),
-                    onChanged: (String? value) {
-                      if (value != null) selectedCategory = value;
-                    },
+                TextField(
+                  controller: _textController,
+                  decoration: const InputDecoration(
+                    hintText: 'ชื่อการออกกำลังกาย',
+                    border: OutlineInputBorder(),
                   ),
                 ),
-                SizedBox(width: 12),
-                Expanded(
-                  child: DropdownButtonFormField<String>(
-                    value: selectedTime,
-                    decoration: InputDecoration(
-                      labelText: 'เวลา',
-                      prefixIcon: Icon(Icons.access_time, size: 20),
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(8),
-                      ),
-                    ),
-                    items: List.generate(24, (index) {
-                      String time = '${index.toString().padLeft(2, '0')}:00';
-                      return DropdownMenuItem<String>(
-                        value: time,
-                        child: Text(time),
-                      );
-                    }),
-                    onChanged: (String? value) {
-                      if (value != null) selectedTime = value;
-                    },
+                const SizedBox(height: 16),
+                const Text('ระดับความสำคัญ:', style: TextStyle(fontWeight: FontWeight.w500)),
+                const SizedBox(height: 8),
+                DropdownButtonFormField<Priority>(
+                  value: selectedPriority,
+                  decoration: const InputDecoration(
+                    border: OutlineInputBorder(),
                   ),
+                  items: Priority.values.map((priority) {
+                    return DropdownMenuItem(
+                      value: priority,
+                      child: Row(
+                        children: [
+                          Icon(
+                            Icons.circle,
+                            color: _getPriorityColor(priority),
+                            size: 16,
+                          ),
+                          const SizedBox(width: 8),
+                          Text(_getPriorityText(priority)),
+                        ],
+                      ),
+                    );
+                  }).toList(),
+                  onChanged: (value) {
+                    setDialogState(() {
+                      selectedPriority = value!;
+                    });
+                  },
+                ),
+                const SizedBox(height: 16),
+                TextField(
+                  decoration: const InputDecoration(
+                    hintText: 'ส่วนของร่างกาย (ไม่บังคับ)',
+                    border: OutlineInputBorder(),
+                  ),
+                  onChanged: (value) {
+                    selectedBodyArea = value;
+                  },
+                ),
+                const SizedBox(height: 16),
+                TextField(
+                  decoration: const InputDecoration(
+                    hintText: 'อาการที่พบ (ไม่บังคับ)',
+                    border: OutlineInputBorder(),
+                  ),
+                  onChanged: (value) {
+                    selectedSymptom = value;
+                  },
                 ),
               ],
             ),
-          ],
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Get.back(),
-            child: Text('ยกเลิก'),
           ),
-          ElevatedButton(
-            onPressed: () {
-              if (newTask.isNotEmpty) {
-                setState(() {
-                  todoItems.add(TodoItem(
-                    id: todoItems.length + 1,
-                    title: newTask,
-                    category: selectedCategory,
-                    time: selectedTime,
-                    isCompleted: false,
-                  ));
-                  // Sort by time
-                  todoItems.sort((a, b) => a.time.compareTo(b.time));
-                });
-                Get.back();
-                Get.snackbar(
-                  '✅ เพิ่มแล้ว!',
-                  'เพิ่ม "$newTask" ลงในรายการแล้ว',
-                  backgroundColor: Colors.green.withOpacity(0.1),
-                  colorText: Colors.black87,
-                  icon: Icon(Icons.add_task, color: Colors.green),
-                );
-              }
-            },
-            child: Text('เพิ่ม'),
-          ),
-        ],
-      ),
-    );
-  }
-
-  void _showEditTaskDialog(TodoItem item, int index) {
-    String editTask = item.title;
-    String selectedCategory = item.category;
-    String selectedTime = item.time;
-    
-    Get.dialog(
-      AlertDialog(
-        title: Row(
-          children: [
-            Icon(Icons.edit, color: Colors.blue),
-            SizedBox(width: 8),
-            Text('แก้ไขกิจกรรม'),
-          ],
-        ),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            TextField(
-              controller: TextEditingController(text: editTask),
-              onChanged: (value) => editTask = value,
-              decoration: InputDecoration(
-                hintText: 'ชื่อกิจกรรม',
-                prefixIcon: Icon(Icons.fitness_center, size: 20),
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(8),
-                ),
-              ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context),
+              child: const Text('ยกเลิก'),
             ),
-            SizedBox(height: 16),
-            Row(
-              children: [
-                Expanded(
-                  child: DropdownButtonFormField<String>(
-                    value: selectedCategory,
-                    decoration: InputDecoration(
-                      labelText: 'หมวดหมู่',
-                      prefixIcon: Icon(Icons.category, size: 20),
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(8),
-                      ),
-                    ),
-                    items: ['Cardio', 'Strength', 'Stretching', 'Health', 'Rest']
-                        .map((String category) {
-                      return DropdownMenuItem<String>(
-                        value: category,
-                        child: Text(category),
-                      );
-                    }).toList(),
-                    onChanged: (String? value) {
-                      if (value != null) selectedCategory = value;
-                    },
-                  ),
-                ),
-                SizedBox(width: 12),
-                Expanded(
-                  child: DropdownButtonFormField<String>(
-                    value: selectedTime,
-                    decoration: InputDecoration(
-                      labelText: 'เวลา',
-                      prefixIcon: Icon(Icons.access_time, size: 20),
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(8),
-                      ),
-                    ),
-                    items: List.generate(24, (index) {
-                      String time = '${index.toString().padLeft(2, '0')}:00';
-                      return DropdownMenuItem<String>(
-                        value: time,
-                        child: Text(time),
-                      );
-                    }),
-                    onChanged: (String? value) {
-                      if (value != null) selectedTime = value;
-                    },
-                  ),
-                ),
-              ],
+            ElevatedButton(
+              onPressed: () {
+                if (_textController.text.isNotEmpty) {
+                  _addTask(_textController.text, selectedPriority, selectedBodyArea, selectedSymptom);
+                  _textController.clear();
+                  Navigator.pop(context);
+                }
+              },
+              style: ElevatedButton.styleFrom(backgroundColor: Colors.green),
+              child: const Text('เพิ่ม', style: TextStyle(color: Colors.white)),
             ),
           ],
         ),
-        actions: [
-          TextButton(
-            onPressed: () => Get.back(),
-            child: Text('ยกเลิก'),
-          ),
-          ElevatedButton(
-            onPressed: () {
-              if (editTask.isNotEmpty) {
-                setState(() {
-                  todoItems[index].title = editTask;
-                  todoItems[index].category = selectedCategory;
-                  todoItems[index].time = selectedTime;
-                  // Sort by time
-                  todoItems.sort((a, b) => a.time.compareTo(b.time));
-                });
-                Get.back();
-                Get.snackbar(
-                  '✅ แก้ไขแล้ว!',
-                  'แก้ไข "$editTask" เรียบร้อยแล้ว',
-                  backgroundColor: Colors.blue.withOpacity(0.1),
-                  colorText: Colors.black87,
-                  icon: Icon(Icons.edit, color: Colors.blue),
-                );
-              }
-            },
-            child: Text('บันทึก'),
-          ),
-        ],
-      ),
-    );
-  }
-
-  void _deleteTask(int index) {
-    final item = todoItems[index];
-    Get.dialog(
-      AlertDialog(
-        title: Text('ลบกิจกรรม'),
-        content: Text('คุณแน่ใจที่จะลบ "${item.title}" หรือไม่?'),
-        actions: [
-          TextButton(
-            onPressed: () => Get.back(),
-            child: Text('ยกเลิก'),
-          ),
-          ElevatedButton(
-            onPressed: () {
-              setState(() {
-                todoItems.removeAt(index);
-              });
-              Get.back();
-              Get.snackbar(
-                '🗑️ ลบแล้ว',
-                'ลบ "${item.title}" ออกจากรายการแล้ว',
-                backgroundColor: Colors.red.withOpacity(0.1),
-                colorText: Colors.black87,
-                icon: Icon(Icons.delete, color: Colors.red),
-                duration: Duration(seconds: 2),
-              );
-            },
-            style: ElevatedButton.styleFrom(backgroundColor: Colors.red),
-            child: Text('ลบ'),
-          ),
-        ],
-      ),
-    );
-  }
-
-  void _clearCompletedTasks() {
-    int completedCount = todoItems.where((item) => item.isCompleted).length;
-    if (completedCount == 0) {
-      Get.snackbar(
-        'ไม่มีรายการ',
-        'ไม่มีกิจกรรมที่เสร็จแล้วให้ล้าง',
-        backgroundColor: Colors.orange.withOpacity(0.1),
-        colorText: Colors.black87,
-        icon: Icon(Icons.info, color: Colors.orange),
-      );
-      return;
-    }
-
-    Get.dialog(
-      AlertDialog(
-        title: Text('ล้างรายการที่เสร็จแล้ว'),
-        content: Text('คุณแน่ใจที่จะลบกิจกรรมที่เสร็จแล้วทั้งหมด ($completedCount รายการ) หรือไม่?'),
-        actions: [
-          TextButton(
-            onPressed: () => Get.back(),
-            child: Text('ยกเลิก'),
-          ),
-          ElevatedButton(
-            onPressed: () {
-              setState(() {
-                todoItems.removeWhere((item) => item.isCompleted);
-              });
-              Get.back();
-              Get.snackbar(
-                '✨ ล้างแล้ว!',
-                'ล้างกิจกรรมที่เสร็จแล้ว $completedCount รายการ',
-                backgroundColor: Colors.green.withOpacity(0.1),
-                colorText: Colors.black87,
-                icon: Icon(Icons.cleaning_services, color: Colors.green),
-              );
-            },
-            style: ElevatedButton.styleFrom(backgroundColor: Colors.grey.shade700),
-            child: Text('ล้าง'),
-          ),
-        ],
       ),
     );
   }
 
   void _showFilterDialog() {
-    Get.bottomSheet(
-      Container(
-        padding: EdgeInsets.all(16),
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
-        ),
-        child: Column(
+    showDialog(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('กรองรายการ'),
+        content: Column(
           mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(
-              'กรองรายการ',
-              style: TextStyle(
-                fontSize: 18,
-                fontWeight: FontWeight.w600,
-                color: Colors.black87,
-              ),
-            ),
-            SizedBox(height: 16),
-            _buildFilterOption('ทั้งหมด', null),
-            _buildFilterOption('Cardio', 'Cardio'),
-            _buildFilterOption('Strength', 'Strength'),
-            _buildFilterOption('Stretching', 'Stretching'),
-            _buildFilterOption('Health', 'Health'),
-            _buildFilterOption('Rest', 'Rest'),
-            Divider(),
-            _buildFilterOption('เสร็จแล้ว', 'completed'),
-            _buildFilterOption('ยังไม่เสร็จ', 'pending'),
-          ],
+            {'label': 'ทั้งหมด', 'value': 'All'},
+            {'label': 'ค้าง', 'value': 'Pending'},
+            {'label': 'เสร็จแล้ว', 'value': 'Completed'},
+            {'label': 'สำคัญมาก', 'value': 'High Priority'},
+            {'label': 'สำคัญ', 'value': 'Medium Priority'},
+            {'label': 'ทั่วไป', 'value': 'Low Priority'},
+          ].map((filter) {
+            return RadioListTile<String>(
+              title: Text(filter['label']!),
+              value: filter['value']!,
+              groupValue: currentFilter,
+              onChanged: (value) {
+                setState(() {
+                  currentFilter = value!;
+                });
+                Navigator.pop(context);
+              },
+            );
+          }).toList(),
         ),
       ),
     );
   }
 
-  Widget _buildFilterOption(String title, String? filter) {
-    return ListTile(
-      title: Text(title),
-      leading: filter != null 
-          ? Container(
-              width: 12,
-              height: 12,
-              decoration: BoxDecoration(
-                color: filter == 'completed' ? Colors.green :
-                       filter == 'pending' ? Colors.orange :
-                       _getCategoryColor(filter),
-                shape: BoxShape.circle,
-              ),
-            )
-          : Icon(Icons.list),
-      onTap: () {
-        Get.back();
-        // Add filter logic here if needed
-        Get.snackbar(
-          '🔍 กรองรายการ',
-          'แสดงรายการ: $title',
-          backgroundColor: Colors.blue.withOpacity(0.1),
-          colorText: Colors.black87,
-          icon: Icon(Icons.filter_list, color: Colors.blue),
-        );
-      },
-    );
+  void _addTask(String title, Priority priority, String bodyArea, String symptom) {
+    setState(() {
+      todoItems.add(TodoItem(
+        id: DateTime.now().millisecondsSinceEpoch.toString(),
+        title: title,
+        description: 'วิธีการออกกำลังกายที่กำหนดเอง',
+        duration: '2-3 นาที',
+        isCompleted: false,
+        priority: priority,
+        bodyAreaName: bodyArea,
+        symptom: symptom,
+      ));
+    });
+  }
+
+  void _deleteTask(int index) {
+    setState(() {
+      final filteredItems = _getFilteredItems();
+      final itemToDelete = filteredItems[index];
+      todoItems.removeWhere((item) => item.id == itemToDelete.id);
+    });
+  }
+
+  void _clearCompletedTasks() {
+    setState(() {
+      todoItems.removeWhere((item) => item.isCompleted);
+    });
+  }
+
+  void _clearAllTasks() {
+    setState(() {
+      todoItems.clear();
+    });
+  }
+
+  void _markAllCompleted() {
+    setState(() {
+      for (var item in todoItems) {
+        item.isCompleted = true;
+      }
+    });
+  }
+
+  List<TodoItem> _getFilteredItems() {
+    switch (currentFilter) {
+      case 'Pending':
+        return todoItems.where((item) => !item.isCompleted).toList();
+      case 'Completed':
+        return todoItems.where((item) => item.isCompleted).toList();
+      case 'High Priority':
+        return todoItems.where((item) => item.priority == Priority.high).toList();
+      case 'Medium Priority':
+        return todoItems.where((item) => item.priority == Priority.medium).toList();
+      case 'Low Priority':
+        return todoItems.where((item) => item.priority == Priority.low).toList();
+      default:
+        return todoItems;
+    }
+  }
+
+  int _getCompletedCount() {
+    return todoItems.where((item) => item.isCompleted).length;
+  }
+
+  int _getPendingCount() {
+    return todoItems.where((item) => !item.isCompleted).length;
+  }
+
+  String _getPriorityText(Priority priority) {
+    switch (priority) {
+      case Priority.high:
+        return 'สำคัญมาก';
+      case Priority.medium:
+        return 'สำคัญ';
+      case Priority.low:
+        return 'ทั่วไป';
+    }
+  }
+
+  Color _getPriorityColor(Priority priority) {
+    switch (priority) {
+      case Priority.high:
+        return Colors.red;
+      case Priority.medium:
+        return Colors.orange;
+      case Priority.low:
+        return Colors.green;
+    }
+  }
+
+  @override
+  void dispose() {
+    _textController.dispose();
+    super.dispose();
   }
 }
 
+// Data Models
+enum Priority { high, medium, low }
+
 class TodoItem {
-  final int id;
-  String title;
-  String category;
-  String time;
+  final String id;
+  final String title;
+  final String description;
+  final String duration;
   bool isCompleted;
+  final Priority priority;
+  final String bodyAreaName;
+  final String symptom;
 
   TodoItem({
     required this.id,
     required this.title,
-    required this.category,
-    required this.time,
+    required this.description,
+    required this.duration,
     required this.isCompleted,
+    required this.priority,
+    required this.bodyAreaName,
+    required this.symptom,
   });
 }

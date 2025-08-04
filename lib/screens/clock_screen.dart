@@ -2,7 +2,28 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'dart:async';
 import 'package:noti/screens/time-side/time_notifications.dart';
-import 'package:noti/screens/todolist_screen.dart';
+import 'package:noti/screens/todolist_screen.dart' as todo;
+import 'package:noti/model/presets_ex_models.dart';
+
+class ReminderItem {
+  int id;
+  String title;
+  int startHour;
+  int endHour;
+  List<BodyArea> selectedBodyAreas;
+  int restDurationHours;
+  bool isActive;
+
+  ReminderItem({
+    required this.id,
+    required this.title,
+    required this.startHour,
+    required this.endHour,
+    required this.selectedBodyAreas,
+    required this.restDurationHours,
+    this.isActive = true,
+  });
+}
 
 class ClockScreen extends StatefulWidget {
   const ClockScreen({super.key});
@@ -14,6 +35,18 @@ class ClockScreen extends StatefulWidget {
 class _ClockScreenState extends State<ClockScreen> {
   late Timer _timer;
   DateTime _currentTime = DateTime.now();
+  
+  List<ReminderItem> reminders = [
+    ReminderItem(
+      id: 1,
+      title: 'การแจ้งเตือนเริ่มต้น',
+      startHour: 8,
+      endHour: 18,
+      selectedBodyAreas: [bodyAreas[2], bodyAreas[3]], // คอ, บ่าไหล่
+      restDurationHours: 1,
+      isActive: true,
+    ),
+  ];
 
   @override
   void initState() {
@@ -52,124 +85,120 @@ class _ClockScreenState extends State<ClockScreen> {
                       fontWeight: FontWeight.w600,
                     ),
                   ),
-                  IconButton(
-                    onPressed: () => Get.to(() => TodoListScreen()),
-                    icon: Icon(Icons.task_alt, color: Colors.blue, size: 28),
+                  Row(
+                    children: [
+                      IconButton(
+                        onPressed: () => _showAddReminderDialog(),
+                        icon: Icon(Icons.add_alarm, color: Colors.green, size: 28),
+                      ),
+                      IconButton(
+                        onPressed: () => Get.to(() => todo.TodoListScreen()),
+                        icon: Icon(Icons.task_alt, color: Colors.blue, size: 28),
+                      ),
+                    ],
                   ),
                 ],
               ),
             ),
 
             // Main Clock Display
+            Container(
+              padding: EdgeInsets.all(20),
+              child: Column(
+                children: [
+                  // Digital Time
+                  Text(
+                    '${_currentTime.hour.toString().padLeft(2, '0')}:${_currentTime.minute.toString().padLeft(2, '0')}',
+                    style: TextStyle(
+                      color: Colors.white,
+                      fontSize: 60,
+                      fontWeight: FontWeight.w300,
+                      letterSpacing: -2,
+                    ),
+                  ),
+                  
+                  // Seconds
+                  Text(
+                    _currentTime.second.toString().padLeft(2, '0'),
+                    style: TextStyle(
+                      color: Colors.grey.shade400,
+                      fontSize: 18,
+                      fontWeight: FontWeight.w300,
+                    ),
+                  ),
+
+                  SizedBox(height: 10),
+
+                  // Date
+                  Text(
+                    _getThaiDate(_currentTime),
+                    style: TextStyle(
+                      color: Colors.grey.shade300,
+                      fontSize: 14,
+                      fontWeight: FontWeight.w400,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+
+            // Test Button
+            Container(
+              margin: EdgeInsets.all(16),
+              child: ElevatedButton.icon(
+                onPressed: () => _testNotification(),
+                icon: Icon(Icons.bug_report),
+                label: Text('Test การแจ้งเตือน'),
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: Colors.orange,
+                  foregroundColor: Colors.white,
+                  padding: EdgeInsets.symmetric(horizontal: 24, vertical: 12),
+                ),
+              ),
+            ),
+
+            // Reminder List
             Expanded(
-              child: Center(
+              child: Container(
+                margin: EdgeInsets.symmetric(horizontal: 16),
+                decoration: BoxDecoration(
+                  color: Colors.grey.shade900,
+                  borderRadius: BorderRadius.circular(16),
+                ),
                 child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    // Digital Time
-                    Text(
-                      '${_currentTime.hour.toString().padLeft(2, '0')}:${_currentTime.minute.toString().padLeft(2, '0')}',
-                      style: TextStyle(
-                        color: Colors.white,
-                        fontSize: 80,
-                        fontWeight: FontWeight.w300,
-                        letterSpacing: -2,
+                    Padding(
+                      padding: EdgeInsets.all(16),
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Text(
+                            'รายการแจ้งเตือน',
+                            style: TextStyle(
+                              color: Colors.white,
+                              fontSize: 18,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                          Text(
+                            '${reminders.where((r) => r.isActive).length} รายการ',
+                            style: TextStyle(
+                              color: Colors.grey.shade400,
+                              fontSize: 14,
+                            ),
+                          ),
+                        ],
                       ),
                     ),
-                    
-                    // Seconds
-                    Text(
-                      _currentTime.second.toString().padLeft(2, '0'),
-                      style: TextStyle(
-                        color: Colors.grey.shade400,
-                        fontSize: 24,
-                        fontWeight: FontWeight.w300,
+                    Expanded(
+                      child: ListView.builder(
+                        padding: EdgeInsets.symmetric(horizontal: 16),
+                        itemCount: reminders.length,
+                        itemBuilder: (context, index) {
+                          final reminder = reminders[index];
+                          return _buildReminderCard(reminder, index);
+                        },
                       ),
-                    ),
-
-                    SizedBox(height: 20),
-
-                    // Date
-                    Text(
-                      _getThaiDate(_currentTime),
-                      style: TextStyle(
-                        color: Colors.grey.shade300,
-                        fontSize: 18,
-                        fontWeight: FontWeight.w400,
-                      ),
-                    ),
-
-                    SizedBox(height: 60),
-
-                    // Quick Actions
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                      children: [
-                        _buildQuickAction(
-                          icon: Icons.notifications,
-                          label: 'ส่งแจ้งเตือน',
-                          color: Colors.blue,
-                          onTap: () async {
-                            await LocalNotifications.showSimpleNotification(
-                              title: '⏰ เตือนจากนาฬิกา',
-                              body: 'ถึงเวลาออกกำลังกายแล้ว! - ${_currentTime.hour.toString().padLeft(2, '0')}:${_currentTime.minute.toString().padLeft(2, '0')}',
-                              payload: 'exercise_reminder',
-                            );
-                            
-                            Get.snackbar(
-                              '✅ ส่งแล้ว!',
-                              'การแจ้งเตือนออกกำลังกายถูกส่งแล้ว',
-                              backgroundColor: Colors.blue.withOpacity(0.2),
-                              colorText: Colors.white,
-                              icon: Icon(Icons.notifications_active, color: Colors.blue),
-                              duration: Duration(seconds: 2),
-                            );
-                          },
-                        ),
-                        
-                        _buildQuickAction(
-                          icon: Icons.schedule,
-                          label: 'ตั้งเวลาซ้ำ',
-                          color: Colors.green,
-                          onTap: () async {
-                            await LocalNotifications.scheduleHourlyNotification(
-                              title: '🏃‍♂️ เตือนออกกำลังกาย',
-                              body: 'ถึงเวลาออกกำลังกายแล้ว!',
-                              payload: 'hourly_exercise',
-                              startHour: 6,
-                              endHour: 22,
-                              silentStartHour: 12,
-                              silentEndHour: 13,
-                            );
-                            
-                            Get.snackbar(
-                              '⏰ ตั้งเวลาแล้ว!',
-                              'แจ้งเตือนทุกชั่วโมง 06:00-22:00 (หยุด 12:00-13:00)',
-                              backgroundColor: Colors.green.withOpacity(0.2),
-                              colorText: Colors.white,
-                              icon: Icon(Icons.schedule, color: Colors.green),
-                              duration: Duration(seconds: 3),
-                            );
-                          },
-                        ),
-                        
-                        _buildQuickAction(
-                          icon: Icons.notifications_off,
-                          label: 'ยกเลิก',
-                          color: Colors.red,
-                          onTap: () async {
-                            await LocalNotifications.cancelAllNotifications();
-                            Get.snackbar(
-                              '❌ ยกเลิกแล้ว!',
-                              'ยกเลิกการแจ้งเตือนทั้งหมดแล้ว',
-                              backgroundColor: Colors.red.withOpacity(0.2),
-                              colorText: Colors.white,
-                              icon: Icon(Icons.notifications_off, color: Colors.red),
-                              duration: Duration(seconds: 2),
-                            );
-                          },
-                        ),
-                      ],
                     ),
                   ],
                 ),
@@ -178,9 +207,9 @@ class _ClockScreenState extends State<ClockScreen> {
 
             // Bottom Info
             Padding(
-              padding: EdgeInsets.all(20),
+              padding: EdgeInsets.all(16),
               child: Text(
-                'แตะ 📋 เพื่อดู TodoList • แตะปุ่มเพื่อตั้งการแจ้งเตือน',
+                '+ เพิ่มแจ้งเตือน • 📋 TodoList • 🧪 Test',
                 textAlign: TextAlign.center,
                 style: TextStyle(
                   color: Colors.grey.shade500,
@@ -194,42 +223,331 @@ class _ClockScreenState extends State<ClockScreen> {
     );
   }
 
-  Widget _buildQuickAction({
-    required IconData icon,
-    required String label,
-    required Color color,
-    required VoidCallback onTap,
-  }) {
-    return GestureDetector(
-      onTap: onTap,
-      child: Container(
-        width: 80,
-        child: Column(
-          children: [
-            Container(
-              width: 56,
-              height: 56,
-              decoration: BoxDecoration(
-                color: color.withOpacity(0.2),
-                shape: BoxShape.circle,
-                border: Border.all(color: color.withOpacity(0.3), width: 1),
-              ),
-              child: Icon(icon, color: color, size: 28),
-            ),
-            SizedBox(height: 8),
-            Text(
-              label,
-              style: TextStyle(
-                color: Colors.grey.shade400,
-                fontSize: 10,
-                fontWeight: FontWeight.w500,
-              ),
-              textAlign: TextAlign.center,
-              maxLines: 2,
-            ),
-          ],
+  Widget _buildReminderCard(ReminderItem reminder, int index) {
+    return Container(
+      margin: EdgeInsets.only(bottom: 12),
+      padding: EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: reminder.isActive ? Colors.grey.shade800 : Colors.grey,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(
+          color: reminder.isActive ? Colors.green.withOpacity(0.3) : Colors.grey.withOpacity(0.3),
+          width: 1,
         ),
       ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Expanded(
+                child: Text(
+                  reminder.title,
+                  style: TextStyle(
+                    color: Colors.white,
+                    fontSize: 16,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ),
+              Row(
+                children: [
+                  Switch(
+                    value: reminder.isActive,
+                    onChanged: (value) {
+                      setState(() {
+                        reminder.isActive = value;
+                      });
+                      if (value) {
+                        _activateReminder(reminder);
+                      } else {
+                        LocalNotifications.cancelAllNotifications();
+                      }
+                    },
+                    activeColor: Colors.green,
+                  ),
+                  PopupMenuButton<String>(
+                    icon: Icon(Icons.more_vert, color: Colors.grey.shade400),
+                    onSelected: (value) {
+                      if (value == 'edit') {
+                        _showEditReminderDialog(reminder, index);
+                      } else if (value == 'delete') {
+                        _deleteReminder(index);
+                      }
+                    },
+                    itemBuilder: (context) => [
+                      PopupMenuItem(value: 'edit', child: Text('แก้ไข')),
+                      PopupMenuItem(value: 'delete', child: Text('ลบ')),
+                    ],
+                  ),
+                ],
+              ),
+            ],
+          ),
+          SizedBox(height: 8),
+          Text(
+            '⏰ ${reminder.startHour.toString().padLeft(2, '0')}:00 - ${reminder.endHour.toString().padLeft(2, '0')}:00',
+            style: TextStyle(
+              color: Colors.grey.shade300,
+              fontSize: 14,
+            ),
+          ),
+          SizedBox(height: 4),
+          Text(
+            '💤 พัก ${reminder.restDurationHours} ชั่วโมง',
+            style: TextStyle(
+              color: Colors.grey.shade400,
+              fontSize: 12,
+            ),
+          ),
+          SizedBox(height: 8),
+          Wrap(
+            spacing: 4,
+            children: reminder.selectedBodyAreas.map((area) {
+              return Container(
+                padding: EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                decoration: BoxDecoration(
+                  color: Colors.blue.withOpacity(0.2),
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                child: Text(
+                  '${area.icon} ${area.title}',
+                  style: TextStyle(
+                    color: Colors.blue.shade300,
+                    fontSize: 10,
+                  ),
+                ),
+              );
+            }).toList(),
+          ),
+        ],
+      ),
+    );
+  }
+
+  void _testNotification() async {
+    await LocalNotifications.showSimpleNotification(
+      title: '🧪 Test การแจ้งเตือน',
+      body: 'ถึงเวลาออกกำลังกายแล้ว! กดเพื่อเข้าสู่ TodoList',
+      payload: 'test_exercise',
+    );
+    
+    Get.snackbar(
+      '🧪 Test ส่งแล้ว!',
+      'ลองกดการแจ้งเตือนที่ปรากฏขึ้น',
+      backgroundColor: Colors.orange.withOpacity(0.2),
+      colorText: Colors.white,
+      icon: Icon(Icons.bug_report, color: Colors.orange),
+      duration: Duration(seconds: 3),
+    );
+  }
+
+  void _showAddReminderDialog() {
+    _showReminderDialog(null, -1);
+  }
+
+  void _showEditReminderDialog(ReminderItem reminder, int index) {
+    _showReminderDialog(reminder, index);
+  }
+
+  void _showReminderDialog(ReminderItem? reminder, int index) {
+    String title = reminder?.title ?? '';
+    int startHour = reminder?.startHour ?? 8;
+    int endHour = reminder?.endHour ?? 18;
+    int restDuration = reminder?.restDurationHours ?? 1;
+    List<BodyArea> selectedAreas = reminder?.selectedBodyAreas ?? [];
+
+    Get.dialog(
+      AlertDialog(
+        title: Text(reminder == null ? 'เพิ่มการแจ้งเตือน' : 'แก้ไขการแจ้งเตือน'),
+        content: SizedBox(
+          width: double.maxFinite,
+          child: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                TextField(
+                  controller: TextEditingController(text: title),
+                  onChanged: (value) => title = value,
+                  decoration: InputDecoration(
+                    labelText: 'ชื่อการแจ้งเตือน',
+                    border: OutlineInputBorder(),
+                  ),
+                ),
+                SizedBox(height: 16),
+                Row(
+                  children: [
+                    Expanded(
+                      child: DropdownButtonFormField<int>(
+                        value: startHour,
+                        decoration: InputDecoration(
+                          labelText: 'เริ่ม',
+                          border: OutlineInputBorder(),
+                        ),
+                        items: List.generate(24, (i) => DropdownMenuItem(
+                          value: i,
+                          child: Text('${i.toString().padLeft(2, '0')}:00'),
+                        )),
+                        onChanged: (value) => startHour = value!,
+                      ),
+                    ),
+                    SizedBox(width: 8),
+                    Expanded(
+                      child: DropdownButtonFormField<int>(
+                        value: endHour,
+                        decoration: InputDecoration(
+                          labelText: 'สิ้นสุด',
+                          border: OutlineInputBorder(),
+                        ),
+                        items: List.generate(24, (i) => DropdownMenuItem(
+                          value: i,
+                          child: Text('${i.toString().padLeft(2, '0')}:00'),
+                        )),
+                        onChanged: (value) => endHour = value!,
+                      ),
+                    ),
+                  ],
+                ),
+                SizedBox(height: 16),
+                DropdownButtonFormField<int>(
+                  value: restDuration,
+                  decoration: InputDecoration(
+                    labelText: 'พักกี่ชั่วโมง',
+                    border: OutlineInputBorder(),
+                  ),
+                  items: [1, 2, 3, 4].map((i) => DropdownMenuItem(
+                    value: i,
+                    child: Text('$i ชั่วโมง'),
+                  )).toList(),
+                  onChanged: (value) => restDuration = value!,
+                ),
+                SizedBox(height: 16),
+                Text('วันนี้ปวดตรงไหน? (เลือก 1-2 จุด)'),
+                SizedBox(height: 8),
+                SizedBox(
+                  height: 150,
+                  child: ListView.builder(
+                    itemCount: bodyAreas.length,
+                    itemBuilder: (context, i) {
+                      final area = bodyAreas[i];
+                      final isSelected = selectedAreas.contains(area);
+                      return CheckboxListTile(
+                        title: Text('${area.icon} ${area.title}'),
+                        subtitle: Text(area.symptom, style: TextStyle(fontSize: 12)),
+                        value: isSelected,
+                        onChanged: (bool? value) {
+                          if (value == true) {
+                            if (selectedAreas.length < 2) {
+                              selectedAreas.add(area);
+                            }
+                          } else {
+                            selectedAreas.remove(area);
+                          }
+                        },
+                      );
+                    },
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Get.back(),
+            child: Text('ยกเลิก'),
+          ),
+          ElevatedButton(
+            onPressed: () {
+              if (title.isNotEmpty && selectedAreas.isNotEmpty) {
+                if (reminder == null) {
+                  // Add new
+                  setState(() {
+                    reminders.add(ReminderItem(
+                      id: DateTime.now().millisecondsSinceEpoch,
+                      title: title,
+                      startHour: startHour,
+                      endHour: endHour,
+                      selectedBodyAreas: selectedAreas,
+                      restDurationHours: restDuration,
+                    ));
+                  });
+                } else {
+                  // Edit existing
+                  setState(() {
+                    reminders[index].title = title;
+                    reminders[index].startHour = startHour;
+                    reminders[index].endHour = endHour;
+                    reminders[index].selectedBodyAreas = selectedAreas;
+                    reminders[index].restDurationHours = restDuration;
+                  });
+                }
+                Get.back();
+                Get.snackbar(
+                  '✅ บันทึกแล้ว!',
+                  reminder == null ? 'เพิ่มการแจ้งเตือนใหม่' : 'แก้ไขการแจ้งเตือนแล้ว',
+                  backgroundColor: Colors.green.withOpacity(0.2),
+                  colorText: Colors.white,
+                );
+              }
+            },
+            child: Text('บันทึก'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  void _deleteReminder(int index) {
+    Get.dialog(
+      AlertDialog(
+        title: Text('ลบการแจ้งเตือน'),
+        content: Text('คุณแน่ใจที่จะลบการแจ้งเตือนนี้?'),
+        actions: [
+          TextButton(
+            onPressed: () => Get.back(),
+            child: Text('ยกเลิก'),
+          ),
+          ElevatedButton(
+            onPressed: () {
+              setState(() {
+                reminders.removeAt(index);
+              });
+              Get.back();
+              Get.snackbar('🗑️ ลบแล้ว', 'ลบการแจ้งเตือนเรียบร้อย');
+            },
+            style: ElevatedButton.styleFrom(backgroundColor: Colors.red),
+            child: Text('ลบ'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  void _activateReminder(ReminderItem reminder) async {
+    // คำนวณช่วงพัก
+    int totalHours = reminder.endHour - reminder.startHour;
+    int restStartHour = reminder.startHour + (totalHours ~/ 2);
+    int restEndHour = restStartHour + reminder.restDurationHours;
+
+    // ตั้งการแจ้งเตือนหลัก
+    await LocalNotifications.scheduleHourlyNotification(
+      title: '🏃‍♂️ ${reminder.title}',
+      body: 'ถึงเวลาออกกำลังกาย! ${reminder.selectedBodyAreas.map((a) => a.icon).join(' ')}',
+      payload: 'exercise_${reminder.selectedBodyAreas.map((a) => a.id).join('_')}',
+      startHour: reminder.startHour,
+      endHour: reminder.endHour,
+      silentStartHour: restStartHour,
+      silentEndHour: restEndHour,
+    );
+
+    Get.snackbar(
+      '⏰ เปิดใช้งานแล้ว!',
+      'แจ้งเตือน ${reminder.startHour}:00-${reminder.endHour}:00 (พัก $restStartHour:00-$restEndHour:00)',
+      backgroundColor: Colors.green.withOpacity(0.2),
+      colorText: Colors.white,
+      duration: Duration(seconds: 3),
     );
   }
 

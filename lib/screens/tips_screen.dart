@@ -25,7 +25,7 @@ class TipsScreen extends StatelessWidget {
                   category: tip.category,
                   sectionsCount: tip.sections.length,
                   onTap: () => Get.to(() => TipDetailScreen(tip: tip)),
-                )).toList(),
+                )),
                 SizedBox(height: 20),
               ],
             ),
