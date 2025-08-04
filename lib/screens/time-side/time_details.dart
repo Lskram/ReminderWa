@@ -84,20 +84,9 @@ class TimeDetailsScreen extends StatelessWidget {
                 child: ElevatedButton.icon(
                   onPressed: () async {
                     // ส่งการแจ้งเตือน
-                    await LocalNotifications.showBigTextNotification(
-                      id: DateTime.now().millisecondsSinceEpoch ~/ 1000,
+                    await LocalNotifications.showSimpleNotification(
                       title: '📝 ข้อความจาก $timerType',
-                      body: 'แตะเพื่อดูข้อความเต็ม...',
-                      bigText: '🎉 สวัสดีจาก $timerType!\n\n'
-                          '✨ นี่คือการแจ้งเตือนแบบข้อความยาว\n\n'
-                          '📋 รายละเอียด:\n'
-                          '• เวลา: ${DateTime.now().hour.toString().padLeft(2, '0')}:'
-                          '${DateTime.now().minute.toString().padLeft(2, '0')}:'
-                          '${DateTime.now().second.toString().padLeft(2, '0')}\n'
-                          '• ประเภท: $timerType\n'
-                          '• สถานะ: ทำงานปกติ ✅\n\n'
-                          '💡 เคล็ดลับ: ขยายการแจ้งเตือนเพื่อดูข้อความทั้งหมด\n\n'
-                          '🚀 ขอบคุณที่ใช้แอป!',
+                      body: 'การแจ้งเตือนจาก $timerType - เวลา ${DateTime.now().hour.toString().padLeft(2, '0')}:${DateTime.now().minute.toString().padLeft(2, '0')}',
                       payload: 'timer_notification_$timerType',
                     );
 
