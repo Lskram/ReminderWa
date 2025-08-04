@@ -122,7 +122,7 @@ class _ClockScreenState extends State<ClockScreen> {
                 child: ElevatedButton.icon(
                   onPressed: () => _testNotificationWithNavigation(),
                   icon: Icon(Icons.bug_report),
-                  label: Text('Test การแจ้งเตือนตาม Logic'),
+                  label: Text('Test การแจ้งเตือน (5วิ)'),
                   style: ElevatedButton.styleFrom(
                     backgroundColor: Colors.orange,
                     foregroundColor: Colors.white,
@@ -395,7 +395,7 @@ class _ClockScreenState extends State<ClockScreen> {
     }
   }
 
-  // Enhanced test notification with real logic validation
+  // Enhanced test notification with 5-second countdown
   void _testNotificationWithNavigation() async {
     DateTime now = DateTime.now();
     
@@ -432,35 +432,139 @@ class _ClockScreenState extends State<ClockScreen> {
     }
 
     if (shouldNotify && validReminder != null) {
-      // ส่งการแจ้งเตือนจำลอง
+      // เริ่ม Countdown 5 วินาที
       String bodyDescription = validReminder.selectedBodyAreas.map((area) => '${area.icon} ${area.title}').join(', ');
       String payload = 'exercise_${validReminder.selectedBodyAreas.map((a) => a.id).join('_')}';
       
-      await LocalNotifications.showSimpleNotification(
-        title: '🧪 Test: ${validReminder.title}',
-        body: 'ถึงเวลาออกกำลังกาย! $bodyDescription - เวลา ${now.hour.toString().padLeft(2, '0')}:${now.minute.toString().padLeft(2, '0')} น.',
-        payload: payload,
+      // แสดง Countdown Dialog
+      Get.dialog(
+        WillPopScope(
+          onWillPop: () async => false, // ไม่ให้ปิด dialog ระหว่าง countdown
+          child: AlertDialog(
+            title: Row(
+              children: [
+                Icon(Icons.timer, color: Colors.orange),
+                SizedBox(width: 8),
+                Text('🧪 Test การแจ้งเตือน'),
+              ],
+            ),
+            content: StatefulBuilder(
+              builder: (context, setDialogState) {
+                return Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      '⏰ กำลังจะส่งการแจ้งเตือนใน',
+                      style: TextStyle(fontSize: 16),
+                      textAlign: TextAlign.center,
+                    ),
+                    SizedBox(height: 16),
+                    StreamBuilder<int>(
+                      stream: _countdownStream(),
+                      builder: (context, snapshot) {
+                        if (!snapshot.hasData) return Container();
+                        
+                        int countdown = snapshot.data!;
+                        
+                        if (countdown == 0) {
+                          // ส่งการแจ้งเตือนเมื่อ countdown เสร็จ
+                          WidgetsBinding.instance.addPostFrameCallback((_) async {
+                            await LocalNotifications.showSimpleNotification(
+                              title: '🧪 Test: ${validReminder!.title}',
+                              body: 'ถึงเวลาออกกำลังกาย! $bodyDescription - เวลา ${now.hour.toString().padLeft(2, '0')}:${now.minute.toString().padLeft(2, '0')} น.',
+                              payload: payload,
+                            );
+                            
+                            Get.back(); // ปิด dialog
+                            
+                            Get.snackbar(
+                              '✅ ส่งการแจ้งเตือนแล้ว!',
+                              'การแจ้งเตือน Test ถูกส่งแล้ว\n'
+                              'กดการแจ้งเตือนเพื่อทดสอบการนำทาง\n'
+                              'สำหรับ: $bodyDescription',
+                              backgroundColor: Colors.green.withOpacity(0.2),
+                              colorText: Colors.white,
+                              icon: Icon(Icons.notifications_active, color: Colors.green),
+                              duration: Duration(seconds: 4),
+                            );
+                          });
+                          
+                          return Column(
+                            children: [
+                              Icon(Icons.check_circle, color: Colors.green, size: 48),
+                              SizedBox(height: 8),
+                              Text(
+                                '✅ ส่งแล้ว!',
+                                style: TextStyle(
+                                  fontSize: 18,
+                                  fontWeight: FontWeight.bold,
+                                  color: Colors.green,
+                                ),
+                              ),
+                            ],
+                          );
+                        }
+                        
+                        return Column(
+                          children: [
+                            Container(
+                              width: 80,
+                              height: 80,
+                              decoration: BoxDecoration(
+                                color: Colors.orange.withOpacity(0.1),
+                                shape: BoxShape.circle,
+                                border: Border.all(color: Colors.orange, width: 3),
+                              ),
+                              child: Center(
+                                child: Text(
+                                  '$countdown',
+                                  style: TextStyle(
+                                    fontSize: 32,
+                                    fontWeight: FontWeight.bold,
+                                    color: Colors.orange,
+                                  ),
+                                ),
+                              ),
+                            ),
+                            SizedBox(height: 16),
+                            Text(
+                              countdown > 1 ? 'วินาที' : 'วินาที',
+                              style: TextStyle(
+                                fontSize: 14,
+                                color: Colors.grey.shade600,
+                              ),
+                            ),
+                            SizedBox(height: 16),
+                            Text(
+                              '📱 ปิดหน้าจอเพื่อทดสอบการแจ้งเตือนเบื้องหลัง',
+                              style: TextStyle(
+                                fontSize: 12,
+                                color: Colors.blue.shade600,
+                                fontStyle: FontStyle.italic,
+                              ),
+                              textAlign: TextAlign.center,
+                            ),
+                          ],
+                        );
+                      },
+                    ),
+                  ],
+                );
+              },
+            ),
+            actions: [
+              TextButton(
+                onPressed: () {
+                  Get.back();
+                },
+                child: Text('ยกเลิก'),
+              ),
+            ],
+          ),
+        ),
+        barrierDismissible: false,
       );
       
-      Get.snackbar(
-        '✅ Test สำเร็จ!',
-        'เงื่อนไขผ่าน! ส่งการแจ้งเตือนแล้ว\n'
-        'เวลา: ${now.hour.toString().padLeft(2, '0')}:${now.minute.toString().padLeft(2, '0')} น.\n'
-        'สำหรับ: $bodyDescription\n'
-        'กดการแจ้งเตือนเพื่อไป TodoList',
-        backgroundColor: Colors.green.withOpacity(0.2),
-        colorText: Colors.white,
-        icon: Icon(Icons.notifications_active, color: Colors.green),
-        duration: Duration(seconds: 5),
-        mainButton: TextButton(
-          onPressed: () {
-            Get.to(() => todo.TodoListScreen(
-              selectedBodyAreas: validReminder!.selectedBodyAreas,
-            ));
-          },
-          child: Text('ไป TodoList', style: TextStyle(color: Colors.green)),
-        ),
-      );
     } else {
       // แสดงเหตุผลว่าทำไมไม่ส่งการแจ้งเตือน
       Get.snackbar(
@@ -472,6 +576,16 @@ class _ClockScreenState extends State<ClockScreen> {
         icon: Icon(Icons.info, color: Colors.orange),
         duration: Duration(seconds: 4),
       );
+    }
+  }
+
+  // Stream สำหรับ countdown 5 วินาที
+  Stream<int> _countdownStream() async* {
+    for (int i = 5; i >= 0; i--) {
+      yield i;
+      if (i > 0) {
+        await Future.delayed(Duration(seconds: 1));
+      }
     }
   }
 
