@@ -1,6 +1,7 @@
-// lib/services/background_service.dart (Fixed)
+// lib/services/background_service.dart (Simple Kill-proof Version)
 import 'package:workmanager/workmanager.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
+import 'package:android_alarm_manager_plus/android_alarm_manager_plus.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'dart:convert';
 import 'dart:developer' as developer;
@@ -9,18 +10,24 @@ import '../controller/time_controllers.dart';
 
 class BackgroundService {
   static const String exerciseReminderTask = "exerciseReminderTask";
+  static const int alarmId = 0;
   
   // Initialize background service
   static Future<void> initialize() async {
-    await Workmanager().initialize(callbackDispatcher, isInDebugMode: false);
-    developer.log('🔧 Background Service initialized');
+    // Initialize Workmanager
+    await Workmanager().initialize(callbackDispatcher);
+    
+    // Initialize Android Alarm Manager
+    await AndroidAlarmManager.initialize();
+    
+    developer.log('🔧 Enhanced Background Service initialized');
   }
 
-  // Schedule background reminders
+  // Schedule multiple layers of background reminders
   static Future<void> scheduleBackgroundReminders() async {
     try {
-      // Cancel existing background tasks
-      await Workmanager().cancelAll();
+      // Cancel existing tasks
+      await cancelBackgroundReminders();
       
       // Load saved reminders
       final prefs = await SharedPreferences.getInstance();
@@ -32,15 +39,24 @@ class BackgroundService {
         List<ReminderItem> activeReminders = reminders.where((r) => r.isActive).toList();
         
         if (activeReminders.isNotEmpty) {
-          // Schedule periodic background task (every 15 minutes minimum)
-          // ลบ constraints ออกเพื่อหลีกเลี่ยง NetworkType error
+          // Layer 1: Workmanager (ทุก 15 นาที)
           await Workmanager().registerPeriodicTask(
             "exerciseChecker",
             exerciseReminderTask,
             frequency: Duration(minutes: 15),
           );
           
-          developer.log('✅ Background reminders scheduled for ${activeReminders.length} active reminders');
+          // Layer 2: Android Alarm Manager (ทุก 3 นาที - แม้แอป kill)
+          await AndroidAlarmManager.periodic(
+            Duration(minutes: 3),
+            alarmId,
+            alarmCallback,
+            exact: true,
+            wakeup: true,
+            rescheduleOnReboot: true,
+          );
+          
+          developer.log('✅ Multi-layer background reminders scheduled for ${activeReminders.length} active reminders');
         }
       }
     } catch (e) {
@@ -51,8 +67,16 @@ class BackgroundService {
   // Cancel all background tasks
   static Future<void> cancelBackgroundReminders() async {
     await Workmanager().cancelAll();
+    await AndroidAlarmManager.cancel(alarmId);
     developer.log('🗑️ All background tasks cancelled');
   }
+}
+
+// Android Alarm Manager callback (ทำงานแม้แอป kill)
+@pragma('vm:entry-point')
+void alarmCallback() async {
+  developer.log('⏰ Alarm callback triggered - checking reminders');
+  await _checkAndSendExerciseReminders();
 }
 
 // Background task callback dispatcher
@@ -60,7 +84,7 @@ class BackgroundService {
 void callbackDispatcher() {
   Workmanager().executeTask((task, inputData) async {
     try {
-      developer.log('🔄 Background task executing: $task');
+      developer.log('🔄 Workmanager task executing: $task');
       
       switch (task) {
         case BackgroundService.exerciseReminderTask:
@@ -122,7 +146,7 @@ Future<void> _checkAndSendExerciseReminders() async {
   }
 }
 
-// Check if notification should be sent
+// Check if notification should be sent (more frequent checks)
 bool _shouldSendNotification(ReminderItem reminder, DateTime now) {
   int currentHour = now.hour;
   int currentMinute = now.minute;
@@ -135,8 +159,8 @@ bool _shouldSendNotification(ReminderItem reminder, DateTime now) {
   bool isInRestPeriod = _isHourBetween(currentHour, reminder.restStartHour, reminder.restEndHour);
   if (isInRestPeriod) return false;
   
-  // Send notification on every hour and every 30 minutes
-  return currentMinute == 0 || currentMinute == 30;
+  // Send notification more frequently: every 15 minutes (0, 15, 30, 45)
+  return currentMinute % 15 == 0;
 }
 
 // Helper method to check if hour is between range
@@ -148,7 +172,7 @@ bool _isHourBetween(int hour, int startHour, int endHour) {
   }
 }
 
-// Send background notification
+// Send background notification (enhanced for kill-proof)
 Future<void> _sendBackgroundNotification(
   FlutterLocalNotificationsPlugin notifications,
   ReminderItem reminder,
@@ -167,7 +191,12 @@ Future<void> _sendBackgroundNotification(
         enableVibration: true,
         playSound: true,
         icon: '@mipmap/ic_launcher',
-        fullScreenIntent: true, // Show even when screen is off
+        fullScreenIntent: true, // แสดงแม้หน้าจอปิด
+        category: AndroidNotificationCategory.alarm, // ทำให้สำคัญขึ้น
+        visibility: NotificationVisibility.public, // แสดงบน lock screen
+        ongoing: false,
+        autoCancel: true,
+        largeIcon: DrawableResourceAndroidBitmap('@mipmap/ic_launcher'),
       );
   
   const NotificationDetails notificationDetails = NotificationDetails(
